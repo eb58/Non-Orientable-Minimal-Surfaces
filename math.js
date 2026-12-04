@@ -606,6 +606,8 @@ export const surfaces = [
   richmond(),
   henneberg(),
   costa(),
+  outsideCycle(enneper()),
+  outsideCycle(catenoidHelicoid()),
   outsideCycle(s41({ name: "S41_3_1 Meeks Möbiusband", m: 3, n: 1, r1: 1.0, r2: 2.0 })),
   outsideCycle(cobra()),
   outsideCycle(s41Morph()),
@@ -613,9 +615,7 @@ export const surfaces = [
   outsideCycle(degree7()),
   outsideCycle(s41({ name: "S41_5_1 UFO             ", m: 5, n: 1, r1: 1.0, r2: 1.3 })),
   outsideCycle(s42()),
-  outsideCycle(catenoidHelicoid()),
-  outsideCycle(lopezKlein()),
-  outsideCycle(enneper())
+  outsideCycle(lopezKlein())
 ];
 
 const weierstrass = data => z => {

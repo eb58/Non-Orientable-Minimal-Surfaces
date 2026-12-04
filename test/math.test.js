@@ -23,6 +23,8 @@ describe("surfaces-Katalog", () => {
   it("ordnet die nicht zyklischen Flaechen am Ende des Katalogs an", () => {
     const names = surfaces.map(surface => surface.name.trim());
     assert.deepEqual(names.slice(-10), [
+      "Enneper",
+      "Katenoid-Helikoid",
       "S41_3_1 Meeks Möbiusband",
       "Cobra",
       "S41-Morph",
@@ -30,9 +32,7 @@ describe("surfaces-Katalog", () => {
       "Grad-7-Familie",
       "S41_5_1 UFO",
       "S42",
-      "Katenoid-Helikoid",
-      "Lopez Klein Bottle",
-      "Enneper"
+      "Lopez Klein Bottle"
     ]);
     assert.ok(surfaces.slice(-10).every(surface => surface.cycle === false));
     assert.ok(surfaces.slice(0, -10).every(surface => surface.cycle !== false));

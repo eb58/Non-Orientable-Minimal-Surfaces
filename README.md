@@ -55,7 +55,7 @@ Der Play-Knopf startet eine Präsentationsschleife: Jede Fläche der Loop dreht 
 
 ## Ansichten speichern und teilen
 
-Unter **Meine Ansichten** einen Namen eingeben und **Speichern** wählen. Die Sammlung bleibt in diesem Browser erhalten. **Öffnen** stellt die gewählte Fläche samt Parametern, Ausschnitt, Blickwinkel, Objektposition und -drehung, Material, Dengelfaktor und Hintergrund wieder her. Beim Weiterexperimentieren bleibt der gespeicherte Stand erhalten.
+**Meine Ansichten** unten links im Viewer öffnet die Galerie. Sie zeigt die aktuelle Fläche mit einem Namensvorschlag passend zu Hintergrund und Material. Mit **Speichern** übernimmst du beides. Über den Würfel bekommst du einen anderen Vorschlag, oder du gibst einen eigenen Namen ein. Ein Klick auf eine gespeicherte Karte stellt die Fläche samt Parametern, Ausschnitt, Blickwinkel, Objektposition und -drehung, Material, Dengelfaktor und Hintergrund wieder her. Die Sammlung bleibt in diesem Browser erhalten.
 
 **Link kopieren** teilt den ausgewählten Eintrag. Der Link enthält die Ansicht selbst und funktioniert auch in einem anderen Browser. Dort lässt sie sich unter dem vorgeschlagenen Namen in die eigene Sammlung übernehmen. Beim Teilen aus der lokalen Vorschau auf localhost oder aus der Fire-TV-App verweist der Link auf die GitHub-Pages-Version.
 

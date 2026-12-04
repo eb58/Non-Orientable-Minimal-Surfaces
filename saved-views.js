@@ -7,6 +7,25 @@ const vector = (items, size) => Array.isArray(items) && items.length === size
   && items.every(value => Number.isFinite(value) && Math.abs(value) < 1e6);
 const range = items => vector(items, 2) && items[0] <= items[1];
 
+const nameMotifs = {
+  space: ["Mondfalter", "Kometenschweif", "Sternenband", "Umlaufbahn"],
+  park: ["Blattwirbel", "Weidenbogen", "Blütenkelch", "Flügelschlag"],
+  mountains: ["Gipfelgrat", "Felsbogen", "Gletscherfalte", "Bergkristall"],
+  aurora: ["Polarwirbel", "Lichtschleier", "Himmelsbogen", "Nachtfalter"],
+  theater: ["Maskenspiel", "Vorhangfalte", "Pirouette", "Kulissentanz"],
+  desert: ["Dünenwelle", "Sandwirbel", "Wüstenrose", "Sichelmond"]
+};
+export const suggestViewName = (entry, taken) => {
+  const motifs = nameMotifs[entry.background];
+  const candidates = motifs.flatMap(motif => [motif, motif + " in " + MATERIAL_MODE_LABELS[entry.materialMode]]);
+  const available = candidates.filter(title => !taken.has(title));
+  if (available.length) return available[Math.floor(Math.random() * available.length)];
+  const base = candidates[1];
+  let number = 2;
+  while (taken.has(base + " " + number)) number++;
+  return base + " " + number;
+};
+
 export const isSavedView = entry => {
   if (entry?.version !== 1 || typeof entry.name !== "string" || !entry.name.trim()
     || entry.name.length > 80) return false;
@@ -57,6 +76,16 @@ export const createViewLibrary = ({ capture, capturePreview, restore }) => {
   const report = message => { status.textContent = message; };
   const readEntries = () => JSON.parse(localStorage.getItem(storageKey) || "[]").filter(isSavedView);
   let draft;
+  let importedName = "";
+  const proposed = new Set();
+  const suggest = () => {
+    let entries = [];
+    try { entries = readEntries(); } catch { /* Die Namenswahl funktioniert auch offline ohne Speicher. */ }
+    const taken = new Set([...proposed, ...entries.map(entry => entry.name), name.value.trim()]);
+    name.value = suggestViewName(draft, taken);
+    proposed.add(name.value);
+  };
+  document.querySelector("#suggest-name").addEventListener("click", suggest);
   const showPrint = (print, entry) => {
     print.style.backgroundImage = 'url("./backgrounds/background-' + entry.background + '.png")';
     const img = print.querySelector("img");
@@ -109,20 +138,32 @@ export const createViewLibrary = ({ capture, capturePreview, restore }) => {
     list.replaceChildren(...entries.reverse().map(createCard));
     collection.hidden = !entries.length;
     linkField.hidden = true;
+    return entries;
   };
   const loadLibrary = () => {
-    try { refresh(); }
-    catch { report("Die Sammlung konnte nicht gelesen werden."); }
+    try { return refresh(); }
+    catch {
+      report("Die Sammlung konnte nicht gelesen werden.");
+      return [];
+    }
   };
   toggle.addEventListener("click", () => {
     draft = capture("");
+    proposed.clear();
+    const entries = loadLibrary();
+    if (importedName && !entries.some(entry => entry.name === importedName)) {
+      name.value = importedName;
+    } else {
+      suggest();
+    }
+    importedName = "";
     try { draft.preview = capturePreview(); } catch { /* Speichern geht auch ohne Vorschaubild. */ }
     const print = document.querySelector("#current-print");
     showPrint(print, draft);
     print.querySelector("figcaption").textContent = draft.surface + " · " + MATERIAL_MODE_LABELS[draft.materialMode];
-    loadLibrary();
     dialog.showModal();
   });
+  document.querySelector("#library-panel-toggle").addEventListener("click", () => toggle.click());
   document.querySelector("#library-close").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => {
     report("");
@@ -132,11 +173,8 @@ export const createViewLibrary = ({ capture, capturePreview, restore }) => {
   });
   form.addEventListener("submit", event => {
     event.preventDefault();
+    if (!name.value.trim()) suggest();
     const title = name.value.trim();
-    if (!title) {
-      name.focus();
-      return report("Bitte gib einen Namen ein.");
-    }
     try {
       const entries = readEntries();
       if (entries.some(entry => entry.name === title)) return report("Dieser Name ist bereits vergeben.");
@@ -150,7 +188,7 @@ export const createViewLibrary = ({ capture, capturePreview, restore }) => {
         localStorage.setItem(storageKey, JSON.stringify([...entries, entry]));
       }
       refresh();
-      name.value = "";
+      suggest();
       report("„" + title + "“ gespeichert.");
     } catch { report("Die Sammlung konnte nicht gespeichert werden."); }
   });
@@ -161,8 +199,9 @@ export const createViewLibrary = ({ capture, capturePreview, restore }) => {
     try {
       const entry = readSharedView(location.hash);
       if (!entry) return false;
+      if (dialog.open) dialog.close();
       restore(entry);
-      name.value = entry.name;
+      importedName = entry.name;
       report("„" + entry.name + "“ aus Link geöffnet.");
       // Nach dem Import soll Neuladen die weiteren Änderungen wiederherstellen.
       history.replaceState(history.state, "", location.pathname + location.search);

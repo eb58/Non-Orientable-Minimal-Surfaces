@@ -1,7 +1,8 @@
 import { it } from "node:test";
 import assert from "node:assert/strict";
 import { surfaces } from "../math.js";
-import { isSavedView, readSharedView, shareUrl } from "../saved-views.js";
+import { isSavedView, readSharedView, shareUrl, suggestViewName } from "../saved-views.js";
+import { BACKGROUND_IDS } from "../backgrounds.js";
 
 const snapshot = surface => ({
   version: 1, name: "Versuch #2 – Grün & Gold", surface: surface.name,
@@ -10,6 +11,23 @@ const snapshot = surface => ({
   position: { x: 0.1, y: 0, z: -0.2 },
   view: { camera: [2, -3, 1], target: [0, 0, 0], orientation: [0, 1, 0, 0] },
   materialMode: "gold", background: "aurora", hammerFactor: 0.75
+});
+
+it("liefert für jeden Hintergrund auch nach vielen Varianten einen freien Namen", () => {
+  for (const background of BACKGROUND_IDS) {
+    const taken = new Set();
+    for (let i = 0; i < 20; i++) {
+      const name = suggestViewName({ background, materialMode: "gold" }, taken);
+      assert.ok(name.trim() && name.length <= 80 && !taken.has(name));
+      taken.add(name);
+    }
+  }
+});
+
+it("behält Vorschaubilder im Browser und überträgt im Link nur den Flächenstand", () => {
+  const entry = snapshot(surfaces[0]);
+  const url = shareUrl({ ...entry, preview: "data:image/webp;base64,abc" }, "https://example.net/");
+  assert.deepEqual(readSharedView(new URL(url).hash), entry);
 });
 
 it("überträgt jede Fläche samt Parametern, Objektdrehung und Unicode-Namen", () => {
