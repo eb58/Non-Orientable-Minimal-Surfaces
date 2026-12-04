@@ -97,6 +97,57 @@ export const createRenderer = ({
     clearcoatRoughness: 0.42,
     side: THREE.DoubleSide
   });
+  // Die Flaechen haben keine UVs: Raeumliche Materialien erzeugen ihr Muster aus der Objektposition, damit es an
+  // Naehten und Rueckseiten stetig bleibt und sich mit dem Objekt mitdreht. glsl definiert surfaceColor(p) und
+  // surfaceRoughness(p); spatialHash steht dafuer bereit.
+  const spatialMaterial = (key, parameters, glsl) => {
+    const spatial = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, side: THREE.DoubleSide, ...parameters });
+    spatial.onBeforeCompile = shader => {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 spatialPosition;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nspatialPosition = position;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", `#include <common>
+          varying vec3 spatialPosition;
+          float spatialHash(vec3 p) {
+            p = fract(p * 0.1031);
+            p += dot(p, p.yzx + 33.33);
+            return fract((p.x + p.y) * p.z);
+          }
+          ${glsl}`)
+        .replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.rgb *= surfaceColor(spatialPosition);")
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = surfaceRoughness(spatialPosition);");
+    };
+    spatial.customProgramCacheKey = () => key;
+    return spatial;
+  };
+  // Polierter brauner Naturgranit wie im Museum-3D-Rundgang (Blenderprojekte).
+  const graniteMaterial = spatialMaterial("spatial-granite-v1", { roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.2 }, `
+    vec3 surfaceColor(vec3 p) {
+      vec3 cell = floor(p * 120.0);
+      vec3 f = fract(p * 120.0);
+      float nearest = 9.0;
+      float grain = 0.0;
+      for (int x = -1; x <= 1; x++) {
+        for (int y = -1; y <= 1; y++) {
+          for (int z = -1; z <= 1; z++) {
+            vec3 offset = vec3(float(x), float(y), float(z));
+            vec3 c = cell + offset;
+            vec3 delta = offset + vec3(spatialHash(c), spatialHash(c + 17.0), spatialHash(c + 43.0)) - f;
+            float distanceSquared = dot(delta, delta);
+            if (distanceSquared < nearest) {
+              nearest = distanceSquared;
+              grain = spatialHash(c + 91.0);
+            }
+          }
+        }
+      }
+      vec3 color = mix(vec3(0.075, 0.048, 0.028), vec3(0.31, 0.235, 0.145), grain);
+      if (grain < 0.18) color = vec3(0.022, 0.028, 0.032);
+      if (grain > 0.78) color = vec3(0.39, 0.36, 0.29);
+      return color * mix(0.78, 1.15, spatialHash(floor(p * 650.0)));
+    }
+    float surfaceRoughness(vec3 p) { return mix(0.3, 0.57, spatialHash(floor(p * 120.0))); }`);
   const goldMaterial = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     metalness: 0.9,
@@ -267,7 +318,7 @@ export const createRenderer = ({
   const renderSurface = data => {
     const geometries = surfaceGeometry(data);
     disposeSurface();
-    const mats = { copper: copperMaterial, marble: marbleMaterial, gold: goldMaterial, email: emailMaterial, color: material };
+    const mats = { copper: copperMaterial, marble: marbleMaterial, granite: graniteMaterial, gold: goldMaterial, email: emailMaterial, color: material };
     surfaceGroup.add(new THREE.Mesh(geometries.geometry, mats[getMaterialMode()] ?? material));
     if (geometries.lineGeometry) surfaceGroup.add(new THREE.LineSegments(geometries.lineGeometry, lineMaterial));
   };

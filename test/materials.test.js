@@ -8,6 +8,13 @@ describe("MATERIAL_MODE_LABELS", () => {
   });
 });
 
+describe("MATERIAL_MODES", () => {
+  it("bietet Granit direkt nach Marmor an", () => {
+    assert.equal(adjacentMaterialMode("marble", 1), "granite");
+    assert.equal(MATERIAL_MODE_LABELS.granite, "Granit");
+  });
+});
+
 describe("adjacentMaterialMode", () => {
   it("liefert den naechsten Modus", () => {
     assert.equal(adjacentMaterialMode(MATERIAL_MODES[0], 1), MATERIAL_MODES[1]);

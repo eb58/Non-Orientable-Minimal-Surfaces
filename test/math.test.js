@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { TAU, clamp, surfaces, pointGridsFor, normalizePointGrids } from "../math.js";
+import { TAU, clamp, endRadius, surfaces, pointGridsFor, normalizePointGrids } from "../math.js";
 import { C$ } from "../complex.js";
 
 const findSurface = name => surfaces.find(surface => surface.name.trim() === name);
@@ -100,6 +100,20 @@ describe("surfaces-Katalog", () => {
       assert.equal(typeof surface.g, "function");
     })
   );
+  it("begrenzt den r-Slider jeder Flaeche auf einen Bereich, der den Standardbereich enthaelt", () =>
+    surfaces.filter(surface => surface.parameter).forEach(surface => {
+      const [lower, upper] = surface.uBounds;
+      assert.ok(0 < lower && lower < upper, surface.name);
+      assert.ok(lower <= surface.uRange[0] && surface.uRange[1] <= upper, surface.name);
+    })
+  );
+  it("passt den r-Slider der S41-Scharen an den Grad des Endes an", () => {
+    assert.deepEqual(findSurface("S41_3_1 Meeks Möbiusband").uBounds, [1, 2.72]);
+    assert.deepEqual(findSurface("S41-Windrad").uBounds, [1, 1.18]);
+    const symmetric = findSurface("S41-Symmetrisch");
+    assert.ok(symmetric.withParameters({ N: 7, k: 5, tau: 0.6, beta: 0 }).uBounds[1] < symmetric.uBounds[1]);
+    assert.equal(endRadius(19, 1.3), 1.3);
+  });
   it("hat gueltige Standardwerte fuer alle Flaechenparameter", () =>
     surfaces.forEach(surface => Object.values(surface.parameters || {}).forEach(parameter => {
       assert.ok(Number.isFinite(parameter.value));

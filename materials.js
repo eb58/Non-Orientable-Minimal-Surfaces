@@ -1,9 +1,10 @@
-export const MATERIAL_MODES = ["copper", "gold", "color", "marble", "email"];
+export const MATERIAL_MODES = ["copper", "gold", "color", "marble", "granite", "email"];
 
 export const MATERIAL_MODE_LABELS = {
   copper: "Kupfer",
   color: "Farbverlauf",
   marble: "Marmor",
+  granite: "Granit",
   gold: "Gold",
   email: "Emaille"
 };

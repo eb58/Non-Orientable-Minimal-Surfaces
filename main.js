@@ -6,6 +6,7 @@ import { BACKGROUND_IDS } from "./backgrounds.js";
 import {
   createInteractionPause,
   isPresentationInteraction,
+  nextPlayMode,
   nextPresentationIndices,
   normalizeRotationSpeed
 } from "./presentation.js";
@@ -66,7 +67,7 @@ const state = {
   materialMode: MATERIAL_MODES.includes(storageState.materialMode) ? storageState.materialMode : "copper",
   background: BACKGROUND_IDS.includes(storageState.background) ? storageState.background : "space",
   rotationSpeed: normalizeRotationSpeed(storageState.rotationSpeed),
-  autoRotating: false,
+  playMode: null,
   persistenceFrame: 0,
   sliderFrame: 0
 };
@@ -250,11 +251,12 @@ const resetView = () => {
   scheduleSaveAppState();
 };
 const saveImage = () => services.renderer.saveImage(state.surface ? domainKey(state.surface) : "flaeche");
-const toggleAutoRotate = () => {
-  state.autoRotating = !state.autoRotating;
-  services.renderer.setAutoRotate(state.autoRotating);
-  interactionPause.setPlaying(state.autoRotating);
-  services.ui.syncRotation(state.autoRotating);
+const togglePlayMode = mode => {
+  state.playMode = nextPlayMode(state.playMode, mode);
+  services.renderer.setAutoRotate(state.playMode !== null);
+  interactionPause.setPlaying(false);
+  interactionPause.setPlaying(state.playMode !== null);
+  services.ui.syncRotation(state.playMode);
 };
 const updateRotationSpeed = value => {
   state.rotationSpeed = normalizeRotationSpeed(value);
@@ -263,7 +265,7 @@ const updateRotationSpeed = value => {
   scheduleSaveAppState();
 };
 const advancePresentation = () => {
-  if (!state.autoRotating || !state.surface) return;
+  if (state.playMode !== "presentation" || !state.surface) return;
   const next = nextPresentationIndices({
     surfaceIndex: loopSurfaces.findIndex(surface => domainKey(surface) === domainKey(state.surface)),
     surfaceCount: loopSurfaces.length,
@@ -306,7 +308,7 @@ interactionPause = createInteractionPause({
   onResume: () => {
     services.renderer.setAutoRotatePaused(false);
     services.ui.syncRotationPaused(false);
-    services.ui.syncRotation(true);
+    services.ui.syncRotation(state.playMode);
   }
 });
 services.ui = createUI({
@@ -325,7 +327,7 @@ services.ui = createUI({
   onHammerFactorChange: updateHammerFactor,
   onBackgroundChange: updateBackground,
   onSurfaceStep: stepSurface,
-  onRotationToggle: toggleAutoRotate,
+  onPlayModeToggle: togglePlayMode,
   onRotationSpeedChange: updateRotationSpeed,
   onRecordVideoToggle: toggleVideoRecording,
   onViewNudge: services.renderer.nudgeView,
@@ -354,7 +356,7 @@ createRemoteDisplay({
       case "surface": stepSurface(command.direction); break;
       case "material": stepMaterialMode(command.direction); break;
       case "background": stepBackground(command.direction); break;
-      case "rotation": toggleAutoRotate(); break;
+      case "rotation": togglePlayMode("presentation"); break;
       case "reset": resetView(); break;
     }
   }

@@ -6,6 +6,10 @@ export const normalizeRotationSpeed = value => Math.min(
   Math.max(ROTATION_SPEED.min, Number(value) || ROTATION_SPEED.default)
 );
 
+// Wiedergabemodi: "presentation" wechselt Fläche, Material und Hintergrund, "spin" dreht nur die aktuelle Fläche.
+// Ein Klick auf den laufenden Modus stoppt ihn, ein Klick auf den anderen wechselt direkt dorthin.
+export const nextPlayMode = (current, requested) => current === requested ? null : requested;
+
 export const isPresentationInteraction = event =>
   event.type !== "pointermove" || event.buttons !== 0;
 

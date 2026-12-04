@@ -8,11 +8,7 @@ const backgroundAt = (background, offset = 0) => {
   const index = Math.max(0, BACKGROUNDS.findIndex(({ id }) => id === background));
   return BACKGROUNDS[(index + offset + BACKGROUNDS.length) % BACKGROUNDS.length];
 };
-const sliderBounds = rangeValues => {
-  const span = rangeValues[1] - rangeValues[0];
-  const padding = Math.max(0.25, Math.abs(span) * 0.8);
-  return [rangeValues[0] - padding, rangeValues[1] + padding];
-};
+export const domainStep = bounds => bounds[1] - bounds[0] <= 1 ? 0.001 : 0.01;
 export const sliderValueAtRatio = (control, ratio) => {
   const lowerBound = Number(control.min);
   const upperBound = Number(control.max);
@@ -53,7 +49,7 @@ export const createUI = ({
   onHammerFactorChange,
   onBackgroundChange,
   onSurfaceStep,
-  onRotationToggle,
+  onPlayModeToggle,
   onRotationSpeedChange,
   onRecordVideoToggle,
   onViewNudge,
@@ -81,7 +77,11 @@ export const createUI = ({
   const backgroundNext = document.querySelector("#background-next");
   const backgroundModeControl = document.querySelector(".background-mode-control");
   const backgroundModeLabel = document.querySelector("#background-mode-label");
-  const rotationToggle = document.querySelector("#rotation-toggle");
+  const playButtons = {
+    presentation: { button: document.querySelector("#rotation-toggle"), name: "Präsentation" },
+    spin: { button: document.querySelector("#spin-toggle"), name: "Drehen" }
+  };
+  let activePlayMode = null;
   const rotationSpeedControl = document.querySelector("#rotation-speed");
   const rotationSpeedOutput = document.querySelector("#rotation-speed-value");
   const viewerMaterialCycle = document.querySelector("#material-cycle");
@@ -140,12 +140,8 @@ export const createUI = ({
     syncDomainRangeVisuals();
   };
   const syncDomainControls = (surface, domain) => {
-    const uBounds = surface.uBounds || (surface.parameter
-      ? [Math.max(0.01, sliderBounds(surface.uRange)[0]), sliderBounds(surface.uRange)[1]]
-      : sliderBounds(surface.uRange));
-    const vBounds = surface.vBounds || (surface.parameter
-      ? [...surface.vRange]
-      : sliderBounds(surface.vRange));
+    const uBounds = surface.uBounds || surface.uRange;
+    const vBounds = surface.vBounds || surface.vRange;
     const uName = surface.parameter ? "r" : "u";
     const vName = surface.parameter ? "w" : "v";
     domainLabels.uRange.textContent = uName;
@@ -154,8 +150,8 @@ export const createUI = ({
     domainLabels.vRange.textContent = vName;
     domainControls.vMin.setAttribute("aria-label", `${vName} min`);
     domainControls.vMax.setAttribute("aria-label", `${vName} max`);
-    configureSlider(domainControls.uMin, uBounds, domain.uRange[0], surface.uStep ?? 0.01);
-    configureSlider(domainControls.uMax, uBounds, domain.uRange[1], surface.uStep ?? 0.01);
+    configureSlider(domainControls.uMin, uBounds, domain.uRange[0], surface.uStep ?? domainStep(uBounds));
+    configureSlider(domainControls.uMax, uBounds, domain.uRange[1], surface.uStep ?? domainStep(uBounds));
     configureSlider(domainControls.vMin, vBounds, domain.vRange[0]);
     configureSlider(domainControls.vMax, vBounds, domain.vRange[1]);
     Object.values(domainControls).forEach(control => { control.disabled = surface.fixedDomain === true; });
@@ -271,19 +267,24 @@ export const createUI = ({
     viewer.dataset.background = current.id;
   };
 
-  const syncRotation = enabled => {
-    rotationToggle.setAttribute("aria-pressed", String(enabled));
-    rotationToggle.dataset.paused = "false";
-    const label = enabled ? "Präsentation stoppen" : "Präsentation starten";
-    rotationToggle.title = label;
-    rotationToggle.setAttribute("aria-label", label);
+  const setPlayButtonLabel = (button, label) => {
+    button.title = label;
+    button.setAttribute("aria-label", label);
+  };
+  const syncRotation = mode => {
+    activePlayMode = mode;
+    Object.entries(playButtons).forEach(([buttonMode, { button, name }]) => {
+      const active = buttonMode === mode;
+      button.setAttribute("aria-pressed", String(active));
+      button.dataset.paused = "false";
+      setPlayButtonLabel(button, `${name} ${active ? "stoppen" : "starten"}`);
+    });
   };
   const syncRotationPaused = paused => {
-    rotationToggle.dataset.paused = String(paused);
-    if (!paused) return;
-    const label = "Präsentation pausiert – wird nach Inaktivität fortgesetzt";
-    rotationToggle.title = label;
-    rotationToggle.setAttribute("aria-label", label);
+    const active = playButtons[activePlayMode];
+    if (!active) return;
+    active.button.dataset.paused = String(paused);
+    if (paused) setPlayButtonLabel(active.button, `${active.name} pausiert – wird nach Inaktivität fortgesetzt`);
   };
   const syncRotationSpeed = value => {
     rotationSpeedControl.value = value;
@@ -447,7 +448,7 @@ export const createUI = ({
       return true;
     }
     if (key === "playPause") {
-      onRotationToggle();
+      onPlayModeToggle("presentation");
       return true;
     }
     if (["directionLeft", "directionRight", "directionUp", "directionDown"].includes(key)) return handleTvDirection(key);
@@ -534,7 +535,7 @@ export const createUI = ({
     backgroundAt(backgroundModeControl.dataset.background, 1).id
   ));
   viewerSurfaceCycle.addEventListener("click", () => onSurfaceStep(1));
-  rotationToggle.addEventListener("click", onRotationToggle);
+  Object.entries(playButtons).forEach(([mode, { button }]) => button.addEventListener("click", () => onPlayModeToggle(mode)));
   rotationSpeedControl.addEventListener("input", () => onRotationSpeedChange(Number(rotationSpeedControl.value)));
   viewerMaterialCycle.addEventListener("click", () => onMaterialStep(1));
   panelResizer.addEventListener("pointerdown", startPanelResize);

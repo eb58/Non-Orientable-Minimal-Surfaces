@@ -42,16 +42,16 @@ Anschließend die ausgegebene HTTPS-Adresse in `remote-config.js` als `REMOTE_RE
 - Flaeche drehen: mit der Maus oder dem Trackpad ziehen
 - Zoom: Mausrad oder Trackpad-Scroll
 - Ansicht zuruecksetzen: Button `Ansicht zuruecksetzen`
-- Parameterbereich aendern: Slider `r min`, `r max`, `w max`
+- Parameterbereich aendern: Slider `r min`, `r max`, `w max`. Der r-Slider spannt pro Fläche nur einen sinnvollen Bereich (`uBounds` in `math.js`) auf; bei den S41-artigen Scharen reicht er bis zu dem Radius, an dem das Ende vom Grad d (Koordinaten ~ r^d) etwa 20-mal so groß ist wie der Kernbereich, und passt sich so an `m`, `N` und `k` an
 - Flächenparameter ändern: bei S41 steuern die Slider `m` und `n` die Exponenten, bei Cobra steuern `m` den Exponenten und `t` die Deformation, bei Kusner steuert `p` die Familie und bei Katenoid–Helikoid der Winkel den Übergang
 - Objekt verschieben: Slider `x`, `y`, `z`
 - Objekt verschieben: am Desktop `Ctrl` gedrueckt halten und ziehen, auf Touchscreens mit zwei Fingern ziehen
-- Darstellung umschalten: mit den Pfeilen links und rechts neben dem Modus-Badge
+- Darstellung umschalten: mit den Pfeilen links und rechts neben dem Modus-Badge (Kupfer, Gold, Farbverlauf, Marmor, Granit, Emaille). Granit erzeugt sein Muster im Shader aus der Raumposition, da die Flächen keine UV-Koordinaten haben
 - Seitenpanel skalieren: Griff zwischen Viewer und Seitenbereich ziehen
 
 Die Sliderwerte für Bereich, Flächenparameter und Objektposition werden pro Fläche separat gemerkt. Der Button `Bereich zurücksetzen` setzt nur den Bereich der aktuell ausgewählten Fläche zurück. Kreisring-Flächen starten mit einem kleinen Winkel-Overlap über `2pi`, damit an der Naht keine Lücke sichtbar bleibt.
 
-Der Play-Knopf startet eine Präsentationsschleife: Jede Fläche der Loop dreht sich zweimal, danach folgt die nächste. Beim Sprung von der letzten zurück zur ersten Fläche wechseln Hintergrund und Material jeweils einen Schritt. Der globale Regler `Drehgeschwindigkeit` verändert das Tempo, ohne die zwei Umdrehungen pro Fläche zu verändern.
+Der Play-Knopf startet eine Präsentationsschleife: Jede Fläche der Loop dreht sich zweimal, danach folgt die nächste. Beim Sprung von der letzten zurück zur ersten Fläche wechseln Hintergrund und Material jeweils einen Schritt. Der globale Regler `Drehgeschwindigkeit` verändert das Tempo, ohne die zwei Umdrehungen pro Fläche zu verändern. Der Knopf darunter (`Drehen`, kreisförmiger Pfeil) dreht dagegen nur die aktuelle Fläche endlos, ohne Fläche, Material oder Hintergrund zu wechseln. Ein Klick auf den laufenden Modus stoppt ihn, ein Klick auf den anderen wechselt direkt dorthin.
 
 ## Enthaltene Flaechen
 

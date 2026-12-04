@@ -6,6 +6,7 @@ import {
   ROTATION_SPEED,
   createInteractionPause,
   isPresentationInteraction,
+  nextPlayMode,
   nextPresentationIndices,
   normalizeRotationSpeed
 } from "../presentation.js";
@@ -17,6 +18,15 @@ const step = surfaceIndex => nextPresentationIndices({
   backgroundCount: 5,
   materialIndex: 3,
   materialCount: 6
+});
+
+describe("nextPlayMode", () => {
+  it("startet den gewählten Modus", () => assert.equal(nextPlayMode(null, "spin"), "spin"));
+  it("stoppt den laufenden Modus", () => assert.equal(nextPlayMode("presentation", "presentation"), null));
+  it("wechselt direkt zwischen Präsentation und Drehen", () => {
+    assert.equal(nextPlayMode("presentation", "spin"), "spin");
+    assert.equal(nextPlayMode("spin", "presentation"), "presentation");
+  });
 });
 
 describe("Präsentationsschleife", () => {

@@ -38,12 +38,19 @@ export const clamp = (min, value, max) => Math.min(max, Math.max(min, value));
 
 const annulus = (r1, r2, uSegments = 60, vSegments = 181) => ({
   uRange: [r1, r2],
+  uBounds: [r1, r2],
   vRange: [0, TAU + SEAM_OVERLAP],
   uSegments,
   vSegments,
   parameter: (radius, angle) => C$(radius * Math.cos(angle), radius * Math.sin(angle)),
   domainText: `${r1} <= |z| <= ${r2}`
 });
+
+// Ein Ende vom Grad d waechst wie r^d. Der r-Slider reicht bis dorthin, wo das Ende etwa END_SIZE-mal so gross
+// wie der Einheitskreisbereich ist; groessere Radien zeigen nur noch das Ende. Innen begrenzt der Einheitskreis.
+const END_SIZE = 20;
+export const endRadius = (degree, r2) => Math.max(r2, Math.ceil(END_SIZE ** (1 / degree) * 100) / 100);
+const ringBounds = (degree, r2) => [1, endRadius(degree, r2)];
 
 const zPowerText = n => n === 0 ? "1" : n === 1 ? "z" : `z^${n}`;
 const oddInRange = (value, min, max) => clamp(min, Math.round(value) | 1, max);
@@ -72,6 +79,7 @@ const kusnerRadiusDomain = p => {
 const s41 = ({ name, m, n, r1 = 1, r2 = 1.2, uSegments = 58, vSegments = 221 }) => surfaceWithFormulas({
   name,
   ...annulus(r1, r2, uSegments, vSegments),
+  uBounds: ringBounds(m, r2),
   fText: `z => i * (${zPowerText(n)} + 1)^2 / z^${m + 1}`,
   gText: `z => ${zPowerText(m - n)} * (${zPowerText(n)} - 1) / (${zPowerText(n)} + 1)`,
   parameters: {
@@ -97,6 +105,7 @@ const s41Morph = ({ name = "S41-Morph", m = 5, n = 3, j = 1, alpha = 45, beta = 
   return surfaceWithFormulas({
     name,
     ...annulus(1, r2, uSegments, vSegments),
+    uBounds: ringBounds(m, r2),
     fText: `z => i * ${q}^2 / z^${m + 1}`,
     gText: `z => ${zPowerText(m - n)} * (${zPowerText(n)} - c * ${zPowerText(n - j)} - s) / ${q}`,
     constants: {
@@ -151,6 +160,7 @@ const s41Mix = ({ name = "S41-Mix", m = 7, w1 = 1, w3 = 1, w5 = 1, b3 = 0, b5 = 
   return surfaceWithFormulas({
     name,
     ...annulus(1, r2, uSegments, vSegments),
+    uBounds: ringBounds(m, r2),
     fText: `z => i * ${q}^2 / z^${m + 1}`,
     gText: `z => ${zPowerText(m - 5)} * (z^5 - c1 * z^4 - c3 * z^2 - c5) / ${q}`,
     constants: { c1: coefficients[0], c3: coefficients[1], c5: coefficients[2] },
@@ -193,6 +203,7 @@ const s41Symmetric = ({ name = "S41-Symmetrisch", N = 3, k = 1, tau = 0.6, beta 
   return surfaceWithFormulas({
     name,
     ...annulus(1, r2, uSegments, 241 + 40 * N),
+    uBounds: ringBounds(k + 2 * N, r2),
     fText: `z => i * ${q}^2 / z^${k + 2 * N + 1}`,
     gText: `z => ${zPowerText(k)} * (${z2N} - a * ${zN} + b) / ${q}`,
     constants: {
@@ -222,6 +233,7 @@ const cobra = ({ name = "Cobra", m = 5, t = 1, r2 = 1.2, uSegments = 58, vSegmen
   surfaceWithFormulas({
     name,
     ...annulus(1, r2, uSegments, vSegments),
+    uBounds: ringBounds(m, r2),
     fText: `z => t^2 * (z + 1)^2 * (z + i/t)^2 / z^${m + 1}`,
     gText: `z => z^${m - 2} * (z - 1) * (z - i*t) / (t * (z + 1) * (z + i/t))`,
     constants: { t },
@@ -240,6 +252,7 @@ const degree7 = ({ name = "Grad-7-Familie", cr = 0.7, ci = 0, r2 = 1.13, uSegmen
   surfaceWithFormulas({
     name,
     ...annulus(1, r2, uSegments, vSegments),
+    uBounds: ringBounds(7, r2),
     fText: "z => i * ((1 + z) * (1 - i*z) * (1 + conj(c)*z))^2 / z^8",
     gText: "z => z^4 * (z - 1) * (z - i) * (z - c) / ((1 + z) * (1 - i*z) * (1 + conj(c)*z))",
     constants: { c: { re: cr, im: ci } },
@@ -262,6 +275,7 @@ const s42 = (r1 = 1.8, r2 = 3, uSegments = 58, vSegments = 301) => {
   return surfaceWithFormulas({
     name: "S42",
     ...annulus(r1, r2, uSegments, vSegments),
+    uBounds: [1.4, 4.5],
     fText,
     gText,
     constants: { a }
@@ -362,6 +376,8 @@ const lopezKlein = () => {
   return surfaceWithFormulas({
     name: "Lopez Klein Bottle",
     ...annulus(0.405, 2.45, 76, 241),
+    // w hat Verzweigungspunkte bei |z| = |r| und 1/|r|.
+    uBounds: [0.4, 2.5],
     vRange: [0.03, TAU + SEAM_OVERLAP],
     fText: `z => i * (z + 1)^2 / (z^2 * ${wText})`,
     gText: `z => ${wText} * (z - 1) / (z + 1)`,
@@ -376,6 +392,7 @@ const catenoidHelicoid = ({ angle = 0, r1 = 0.3, r2 = 3, uSegments = 70, vSegmen
   return surfaceWithFormulas({
     name: "Katenoid-Helikoid",
     ...annulus(r1, r2, uSegments, vSegments),
+    uBounds: [0.1, 10],
     fText: "z => -2 * exp(i * alpha) / z**2",
     gText: "z => z",
     constants: { alpha },
@@ -390,6 +407,7 @@ const catenoidHelicoid = ({ angle = 0, r1 = 0.3, r2 = 3, uSegments = 70, vSegmen
 const enneper = () => surfaceWithFormulas({
   name: "Enneper",
   ...annulus(0.02, 1.5, 60, 180),
+  uBounds: [0.01, 3],
   fText: "z => 1",
   gText: "z => z"
 });
@@ -397,6 +415,7 @@ const enneper = () => surfaceWithFormulas({
 const richmond = ({ name = "Richmond", n = 2, r1 = 0.25, r2 = 1.5, uSegments = 60, vSegments = 180 } = {}) => surfaceWithFormulas({
   name,
   ...annulus(r1, r2, uSegments, vSegments),
+  uBounds: [0.1, endRadius(2 * n + 1, r2)],
   fText: "z => 1 / z^2",
   gText: `z => z^${n}`,
   parameters: {
@@ -414,6 +433,7 @@ const henneberg = ({ name = "Henneberg", m = 5, r1 = 1.8, r2 = 2 } = {}) => {
   return surfaceWithFormulas({
     name,
     ...annulus(r1, r2, 60, vSegments),
+    uBounds: [1, 2.5],
     fText: `z => ${hennebergPhase(normalizedM)} * (z^${2 * normalizedM + 2} - 1) / z^${normalizedM + 3}`,
     gText: "z => z",
     parameters: {

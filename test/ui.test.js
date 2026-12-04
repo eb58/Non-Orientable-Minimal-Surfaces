@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { directionalSliderValue, isTvUserAgent, nearestRangeEndpoint, sliderValueAtRatio } from "../ui.js";
+import { directionalSliderValue, domainStep, isTvUserAgent, nearestRangeEndpoint, sliderValueAtRatio } from "../ui.js";
 
 const slider = (min, max, step) => ({ min, max, step });
 
@@ -81,5 +81,12 @@ describe("isTvUserAgent", () => {
       "Mozilla/5.0 (Linux; Android 13; KFTRWI Build/TP1A) Silk/112.1",
       "Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X) Mobile/15E148"
     ].forEach(userAgent => assert.equal(isTvUserAgent(userAgent), false, userAgent));
+  });
+});
+
+describe("domainStep", () => {
+  it("verwendet fuer schmale Bereiche feinere Schritte", () => {
+    assert.equal(domainStep([1, 1.18]), 0.001);
+    assert.equal(domainStep([0.1, 10]), 0.01);
   });
 });

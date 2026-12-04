@@ -224,6 +224,10 @@ body.resizing-panel {
   pointer-events: none;
 }
 
+.viewer-nav-spin {
+  background: linear-gradient(135deg, #1d4a5c, #3a9bb8 55%, #12303c);
+}
+
 .viewer-nav-rotation[data-paused="true"] {
   border-color: rgba(255, 214, 102, 0.85);
   background: linear-gradient(135deg, #6d4b0f, #c58a20 55%, #4c3309);
