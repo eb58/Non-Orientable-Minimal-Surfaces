@@ -13,9 +13,10 @@ export const sanitizeRemoteCommand = value => {
     return { type: "zoom", delta: value.delta };
   if (["surface", "material", "background"].includes(value.type) && direction(value.direction))
     return { type: value.type, direction: value.direction };
-  // "rotation" ohne mode startet/stoppt die Präsentation; mode "spin" das reine Drehen. Der Relay-Worker
-  // prüft nur den Typ und leitet mode unverändert weiter.
-  if (value.type === "rotation") return value.mode === "spin" ? { type: "rotation", mode: "spin" } : { type: "rotation" };
+  // "rotation" ohne mode startet/stoppt die Präsentation; mode "spin" das reine Drehen, mode "drone" den
+  // Drohnenflug. Der Relay-Worker prüft nur den Typ und leitet mode unverändert weiter.
+  if (value.type === "rotation")
+    return ["spin", "drone"].includes(value.mode) ? { type: "rotation", mode: value.mode } : { type: "rotation" };
   if (value.type === "reset") return { type: value.type };
   return null;
 };

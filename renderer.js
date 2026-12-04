@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { TAU, normalizePointGrids, pointGridsFor } from "./math.js";
-import { AUTO_ROTATION_TURNS, ROTATION_SPEED } from "./presentation.js";
+import { AUTO_ROTATION_TURNS, DRONE_FLIGHT, ROTATION_SPEED, droneFlightPose } from "./presentation.js";
 import { usesHammer, usesSurfaceLines } from "./materials.js";
 
 const EXPORT_PIXEL_RATIO = 4;
@@ -230,7 +230,29 @@ export const createRenderer = ({
   controls.enablePan = false;
   controls.autoRotateSpeed = ROTATION_SPEED.base;
   const clock = new THREE.Clock();
-  const autoRotation = { angle: 0 };
+  const autoRotation = { angle: 0, enabled: false };
+  // Drohnenflug: base ist die Kameraposition beim (Wieder-)Einsetzen, startPose die Flugpose zu diesem Zeitpunkt.
+  const drone = { active: false, paused: false, time: 0, seed: 0, speed: 1, base: null, startPose: null };
+  const rebaseDrone = () => {
+    drone.base = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+    drone.startPose = droneFlightPose(drone.time, drone.seed);
+  };
+  const flyDrone = delta => {
+    const previous = droneFlightPose(drone.time, drone.seed);
+    drone.time += delta * drone.speed;
+    const pose = droneFlightPose(drone.time, drone.seed);
+    const spherical = new THREE.Spherical(
+      THREE.MathUtils.clamp(drone.base.radius * Math.exp(pose.zoom - drone.startPose.zoom), controls.minDistance, controls.maxDistance),
+      THREE.MathUtils.clamp(drone.base.phi + pose.polar - drone.startPose.polar, DRONE_FLIGHT.minPolar, Math.PI - DRONE_FLIGHT.minPolar),
+      drone.base.theta + pose.azimuth - drone.startPose.azimuth
+    );
+    camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(spherical));
+    camera.lookAt(controls.target);
+    // Taumeln: mittlere Winkelgeschwindigkeit des Schritts um eine langsam wandernde Achse
+    const omega = new THREE.Vector3(...pose.tumble).add(new THREE.Vector3(...previous.tumble)).multiplyScalar(0.5);
+    const angle = omega.length() * delta * drone.speed;
+    if (angle > 0) surfaceGroup.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(omega.normalize(), angle)).normalize();
+  };
 
   scene.add(surfaceGroup);
   scene.add(new THREE.HemisphereLight(0xf5fbff, 0x6b8794, 1.05));
@@ -629,6 +651,7 @@ export const createRenderer = ({
     animation.id = requestAnimationFrame(animate);
     const delta = clock.getDelta();
     controls.update(delta);
+    if (drone.active && !drone.paused) flyDrone(Math.min(delta, 0.1));
     if (controls.autoRotate) {
       autoRotation.angle += TAU / 60 * controls.autoRotateSpeed * delta;
       if (autoRotation.angle >= TAU * AUTO_ROTATION_TURNS) {
@@ -640,11 +663,23 @@ export const createRenderer = ({
     if (isRecording()) drawRecordingFrame();
   };
   const setAutoRotate = enabled => {
+    autoRotation.enabled = enabled;
     controls.autoRotate = enabled;
     autoRotation.angle = 0;
   };
-  const setAutoRotatePaused = paused => { controls.autoRotate = !paused; };
-  const setAutoRotateSpeed = factor => { controls.autoRotateSpeed = ROTATION_SPEED.base * factor; };
+  const setDroneFlight = enabled => {
+    Object.assign(drone, { active: enabled, paused: false, time: 0, seed: Math.random() });
+    if (enabled) rebaseDrone();
+  };
+  const setAutoRotatePaused = paused => {
+    controls.autoRotate = autoRotation.enabled && !paused;
+    if (drone.active && drone.paused && !paused) rebaseDrone();
+    drone.paused = paused;
+  };
+  const setAutoRotateSpeed = factor => {
+    controls.autoRotateSpeed = ROTATION_SPEED.base * factor;
+    drone.speed = factor;
+  };
 
   controls.addEventListener("change", onViewChange);
   canvas.addEventListener("pointerdown", startObjectDrag, { capture: true });
@@ -655,6 +690,6 @@ export const createRenderer = ({
 
   return {
     applyView, currentView, defaultView, nudgeView, rotateObject, translateObject, renderSurface, resize, animate, saveImage,
-    setObjectPosition, setAutoRotate, setAutoRotatePaused, setAutoRotateSpeed, startRecording, stopRecording, isRecording
+    setObjectPosition, setAutoRotate, setDroneFlight, setAutoRotatePaused, setAutoRotateSpeed, startRecording, stopRecording, isRecording
   };
 };

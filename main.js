@@ -253,7 +253,8 @@ const resetView = () => {
 const saveImage = () => services.renderer.saveImage(state.surface ? domainKey(state.surface) : "flaeche");
 const togglePlayMode = mode => {
   state.playMode = nextPlayMode(state.playMode, mode);
-  services.renderer.setAutoRotate(state.playMode !== null);
+  services.renderer.setAutoRotate(state.playMode === "presentation" || state.playMode === "spin");
+  services.renderer.setDroneFlight(state.playMode === "drone");
   interactionPause.setPlaying(false);
   interactionPause.setPlaying(state.playMode !== null);
   services.ui.syncRotation(state.playMode);
@@ -356,7 +357,7 @@ createRemoteDisplay({
       case "surface": stepSurface(command.direction); break;
       case "material": stepMaterialMode(command.direction); break;
       case "background": stepBackground(command.direction); break;
-      case "rotation": togglePlayMode(command.mode === "spin" ? "spin" : "presentation"); break;
+      case "rotation": togglePlayMode(["spin", "drone"].includes(command.mode) ? command.mode : "presentation"); break;
       case "reset": resetView(); break;
     }
   }

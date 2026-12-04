@@ -8,6 +8,8 @@ import {
   isPresentationInteraction,
   nextPlayMode,
   nextPresentationIndices,
+  droneFlightPose,
+  DRONE_FLIGHT,
   normalizeRotationSpeed
 } from "../presentation.js";
 
@@ -119,4 +121,28 @@ describe("Präsentationsschleife", () => {
 
     assert.deepEqual(events, ["pause"]);
   });
+});
+
+describe("droneFlightPose", () => {
+  const poses = seed => Array.from({ length: 3001 }, (_, index) => droneFlightPose(index * 0.2, seed));
+  it("umkreist die Fläche stetig, ohne die Richtung umzukehren", () => {
+    const flight = poses(0.4);
+    assert.ok(flight.every((pose, index) => index === 0 || pose.azimuth > flight[index - 1].azimuth));
+    assert.ok(flight.at(-1).azimuth > 2 * Math.PI * 10);
+  });
+  it("bleibt ruhig: begrenzte Höhen-, Zoom- und Taumelausschläge", () => {
+    poses(0.8).forEach(pose => {
+      assert.ok(Math.abs(pose.polar) <= 0.55 && Math.abs(pose.zoom) <= 0.28);
+      assert.ok(Math.hypot(...pose.tumble) <= DRONE_FLIGHT.tumbleRate * Math.sqrt(3));
+    });
+  });
+  it("ändert sich zwischen kurzen Zeitschritten nur wenig", () => {
+    const flight = Array.from({ length: 600 }, (_, index) => droneFlightPose(index / 60, 0.2));
+    flight.slice(1).forEach((pose, index) => {
+      assert.ok(Math.abs(pose.azimuth - flight[index].azimuth) < 0.01);
+      assert.ok(Math.abs(pose.polar - flight[index].polar) < 0.01);
+    });
+  });
+  it("fliegt mit anderem seed eine andere Route", () =>
+    assert.notDeepEqual(droneFlightPose(30, 0.1), droneFlightPose(30, 0.7)));
 });

@@ -10,9 +10,10 @@ test("accepts known bounded commands", () => {
   assert.deepEqual(sanitizeRemoteCommand({ type: "reset" }), { type: "reset" });
 });
 
-test("unterscheidet Präsentation und reines Drehen", () => {
+test("unterscheidet Präsentation, reines Drehen und Drohnenflug", () => {
   assert.deepEqual(sanitizeRemoteCommand({ type: "rotation" }), { type: "rotation" });
   assert.deepEqual(sanitizeRemoteCommand({ type: "rotation", mode: "spin" }), { type: "rotation", mode: "spin" });
+  assert.deepEqual(sanitizeRemoteCommand({ type: "rotation", mode: "drone" }), { type: "rotation", mode: "drone" });
   assert.deepEqual(sanitizeRemoteCommand({ type: "rotation", mode: "evil" }), { type: "rotation" });
 });
 

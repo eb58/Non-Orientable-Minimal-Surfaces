@@ -17,6 +17,7 @@ button { min-height: 58px; border: 1px solid rgba(255,255,255,.13); border-radiu
 button:active { transform: scale(.97); background: #285361; }
 button.accent { background: #267b6e; }
 button.accent-spin { background: #2a6f85; }
+button.accent-drone { background: #5b4a8a; }
 button.wide { grid-column: 1 / -1; }
 .motion-toggle { grid-column: 1 / -1; background: #3c326c; }
 .motion-toggle[aria-pressed="true"] { background: #6f55c7; box-shadow: 0 0 0 2px rgba(183,163,255,.35); }

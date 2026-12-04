@@ -228,6 +228,10 @@ body.resizing-panel {
   background: linear-gradient(135deg, #1d4a5c, #3a9bb8 55%, #12303c);
 }
 
+.viewer-nav-drone {
+  background: linear-gradient(135deg, #2e2552, #7a68b8 55%, #1f1a3a);
+}
+
 .viewer-nav-rotation[data-paused="true"] {
   border-color: rgba(255, 214, 102, 0.85);
   background: linear-gradient(135deg, #6d4b0f, #c58a20 55%, #4c3309);

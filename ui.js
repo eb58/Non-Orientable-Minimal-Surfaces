@@ -79,7 +79,8 @@ export const createUI = ({
   const backgroundModeLabel = document.querySelector("#background-mode-label");
   const playButtons = {
     presentation: { button: document.querySelector("#rotation-toggle"), name: "Präsentation" },
-    spin: { button: document.querySelector("#spin-toggle"), name: "Drehen" }
+    spin: { button: document.querySelector("#spin-toggle"), name: "Drehen" },
+    drone: { button: document.querySelector("#drone-toggle"), name: "Drohnenflug" }
   };
   let activePlayMode = null;
   const rotationSpeedControl = document.querySelector("#rotation-speed");
