@@ -24,7 +24,7 @@ Unter `android/` liegt ein nativer, vollständig offline nutzbarer Fire-TV-Wrapp
 
 ## Smartphone-Fernbedienung
 
-Über das Smartphone-Symbol in der 3D-Ansicht kann eine kurzlebige Fernbedienungs-Sitzung geöffnet werden. Der angezeigte QR-Code führt zu `remote.html`; Dreh-, Zoom- und Auswahlbefehle laufen über einen kleinen WebSocket-Relay.
+Über das Smartphone-Symbol in der 3D-Ansicht kann eine kurzlebige Fernbedienungs-Sitzung geöffnet werden. Der angezeigte QR-Code führt zu `remote.html`; Dreh-, Zoom- und Auswahlbefehle laufen über einen kleinen WebSocket-Relay. Die Knöpfe `Präsentation` und `Drehen` entsprechen den beiden Play-Knöpfen der 3D-Ansicht; `Drehen` wird als `rotation`-Befehl mit `mode: "spin"` gesendet, damit der bestehende Relay ihn ohne neues Deployment weiterleitet.
 
 Der Relay liegt als Cloudflare Worker mit Durable Object unter `remote-worker/`:
 
@@ -46,25 +46,27 @@ Anschließend die ausgegebene HTTPS-Adresse in `remote-config.js` als `REMOTE_RE
 - Flächenparameter ändern: bei S41 steuern die Slider `m` und `n` die Exponenten, bei Cobra steuern `m` den Exponenten und `t` die Deformation, bei Kusner steuert `p` die Familie und bei Katenoid–Helikoid der Winkel den Übergang
 - Objekt verschieben: Slider `x`, `y`, `z`
 - Objekt verschieben: am Desktop `Ctrl` gedrueckt halten und ziehen, auf Touchscreens mit zwei Fingern ziehen
-- Darstellung umschalten: mit den Pfeilen links und rechts neben dem Modus-Badge (Kupfer, Gold, Farbverlauf, Marmor, Granit, Emaille). Granit erzeugt sein Muster im Shader aus der Raumposition, da die Flächen keine UV-Koordinaten haben
+- Darstellung umschalten: mit den Pfeilen links und rechts neben dem Modus-Badge (Kupfer, Gold, Marmor, Granit; Farbverlauf und Emaille sind in `materials.js` auskommentiert). Marmor und Granit erzeugen ihr Muster im Shader aus der Raumposition, da die Flächen keine UV-Koordinaten haben. Sie werden als polierter Stein nie gedengelt; der Regler `Dengelfaktor` ist bei ihnen ausgeblendet
 - Seitenpanel skalieren: Griff zwischen Viewer und Seitenbereich ziehen
 
 Die Sliderwerte für Bereich, Flächenparameter und Objektposition werden pro Fläche separat gemerkt. Der Button `Bereich zurücksetzen` setzt nur den Bereich der aktuell ausgewählten Fläche zurück. Kreisring-Flächen starten mit einem kleinen Winkel-Overlap über `2pi`, damit an der Naht keine Lücke sichtbar bleibt.
 
-Der Play-Knopf startet eine Präsentationsschleife: Jede Fläche der Loop dreht sich zweimal, danach folgt die nächste. Beim Sprung von der letzten zurück zur ersten Fläche wechseln Hintergrund und Material jeweils einen Schritt. Der globale Regler `Drehgeschwindigkeit` verändert das Tempo, ohne die zwei Umdrehungen pro Fläche zu verändern. Der Knopf darunter (`Drehen`, kreisförmiger Pfeil) dreht dagegen nur die aktuelle Fläche endlos, ohne Fläche, Material oder Hintergrund zu wechseln. Ein Klick auf den laufenden Modus stoppt ihn, ein Klick auf den anderen wechselt direkt dorthin.
+Der Play-Knopf startet eine Präsentationsschleife: Jede Fläche der Loop dreht sich zweimal, danach folgt die nächste. Beim Sprung von der letzten zurück zur ersten Fläche wechseln Hintergrund und Material jeweils einen Schritt. Der globale Regler `Drehgeschwindigkeit` verändert das Tempo, ohne die zwei Umdrehungen pro Fläche zu verändern. Der Knopf darunter (`Drehen`, kreisförmiger Pfeil) dreht dagegen nur die aktuelle Fläche endlos, ohne Fläche, Material oder Hintergrund zu wechseln. Ein Klick auf den laufenden Modus stoppt ihn, ein Klick auf den anderen wechselt direkt dorthin. Bedienung der Fläche pausiert den laufenden Modus kurz; `Bild speichern`, `Videoauflösung` und `Video aufnehmen` lassen ihn dagegen weiterlaufen, damit das Video von Anfang an die Bewegung zeigt.
 
 ## Enthaltene Flaechen
 
-- Meeks' minimales Moebiusband sowie weitere S41-Presets mit einstellbaren ungeraden Parametern `m` und `n`, wobei `n < m` gilt
-- S41-Morph, eine Schar minimaler Moebiusbaender, die S41(`m`, `n`) bei `α = 90°` stetig mit S41(`m`, `j`) bei `α = 0°` verbindet; `j < n < m` sind ungerade. In den Formeln stehen `c = cos α` und `s = sin α · e^(iβ)`; die Phase `β` verdreht die Schlaufen gegeneinander. Mit den Standardwerten `m = 5`, `n = 3`, `j = 1` verformt sich das Trefoil in das UFO
-- S41-Mix, eine Schar minimaler Moebiusbaender, die S41(`m`, 1), S41(`m`, 3) und S41(`m`, 5) gleichzeitig mischt. Die Gewichte `w1`, `w3`, `w5` werden intern auf `|c1|² + |c3|² + |c5|² = 1` normiert, die Phasen `β3` und `β5` verdrehen die Anteile gegeneinander; steht nur ein Gewicht auf 1, erscheint die jeweilige S41-Flaeche
+- Meeks' minimales Moebiusband (nicht in der Präsentationsschleife) sowie weitere S41-Presets mit einstellbaren ungeraden Parametern `m` und `n`, wobei `n < m` gilt
+- S41-Morph (nicht in der Präsentationsschleife), eine Schar minimaler Moebiusbaender, die S41(`m`, `n`) bei `α = 90°` stetig mit S41(`m`, `j`) bei `α = 0°` verbindet; `j < n < m` sind ungerade. In den Formeln stehen `c = cos α` und `s = sin α · e^(iβ)`; die Phase `β` verdreht die Schlaufen gegeneinander. Mit den Standardwerten `m = 5`, `n = 3`, `j = 1` verformt sich das Trefoil in das UFO
+- S41-Mix (nicht in der Präsentationsschleife), eine Schar minimaler Moebiusbaender, die S41(`m`, 1), S41(`m`, 3) und S41(`m`, 5) gleichzeitig mischt. Die Gewichte `w1`, `w3`, `w5` werden intern auf `|c1|² + |c3|² + |c5|² = 1` normiert, die Phasen `β3` und `β5` verdrehen die Anteile gegeneinander; steht nur ein Gewicht auf 1, erscheint die jeweilige S41-Flaeche
 - S41-Symmetrisch, eine Schar minimaler Moebiusbaender mit `N`-zaehliger Drehsymmetrie fuer jede Parameterwahl: die Weierstrass-Daten haengen nur ueber `z^N` von `z` ab. `τ = 0` ergibt S41(`k + 2N`, `N`), `τ` verformt die Flaeche bei erhaltener Symmetrie, und fuer `β = 0°` oder `180°` kommen `N` Spiegelebenen hinzu. `N` und `k` sind ungerade, `N` teilt `k` nicht. Bei `β = 180°`, `τ ≈ 0.88` hat die Flaeche einen Verzweigungspunkt
-- S41-Windrad, ein Preset derselben Schar mit `N = 7`, `k = 5`, `τ = 1.27`, `β = 38°` und dem schmalen Ausschnitt `1 <= |z| <= 1.1`: sieben gleiche Blaetter mit Drall, ohne Spiegelebenen
-- Cobra mit ungeradem Exponenten `m` und stetigem Deformationsparameter `t`; `t = 1` entspricht der klassischen Form
+- S41-Windrad, ein Preset derselben Schar mit `N = 7`, `k = 5`, `τ = 1.27`, `β = 38°` und dem schmalen Ausschnitt `1.083 <= |z| <= 1.15`: sieben gleiche Blaetter mit Drall, ohne Spiegelebenen
+- S41-Stern, ein weiteres Preset derselben Schar mit `N = 7`, `k = 5`, `τ = 0.6`, `β = 0°` auf dem sehr schmalen Ring `1.117 <= |z| <= 1.138`: sieben Blaetter mit sieben Spiegelebenen
+- Cobra (nicht in der Präsentationsschleife) mit ungeradem Exponenten `m` und stetigem Deformationsparameter `t`; `t = 1` entspricht der klassischen Form
 - Grad-7-Familie mit dem freien komplexen Parameter `c = Re c + i Im c`
 - S42, eine nichtorientierbare Minimalflaeche vom Typ einer zweifach punktierten projektiven Ebene
 - Kusner-Familie mit einstellbarem ungeraden Parameter `p`; hoehere `p`-Werte werden mit dichterem Mesh und passendem Radiusbereich zwischen den Polradien gerendert
 - Lopez Klein Bottle, die einmal punktierte minimale Kleinsche Flasche mit einem Ende; gerendert wird ein stetiger Zweig der orientierbaren Doppelflaeche
+- Richmond-Familie mit `f = 1/z²`, `g = z^n` und ganzzahligem `n`; Standard ist `n = 2` auf `0.24 <= |z| <= 1.29`, für `n = 5` gilt `0.42 <= |z| <= 1.14`; beim Wechsel von `n` springt der Bereich auf den Standard des neuen `n`
 - Henneberg-Familie mit ganzzahligem Parameter `m`; `m = 1` ist die klassische Henneberg-Flaeche. Die Flaechen besitzen Verzweigungspunkte und sind dort keine regulaeren Immersionen
 - Costa-Flaeche als orientierbare Vergleichsflaeche in der Flaechen-Loop auf dem dreifach punktierten quadratischen Torus; die elliptischen Weierstrass-Funktionen werden lokal ueber schnell konvergierende Theta-Reihen ausgewertet. Das periodisch geschlossene Mesh schneidet die drei Enden kreisfoermig aus; ihre Laenge laesst sich mit `Endenausschnitt ε` einstellen
 - Katenoid-Helikoid-Familie mit einem Assoziationswinkel von `0°` bis `90°`

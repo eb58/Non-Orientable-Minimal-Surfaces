@@ -22,7 +22,11 @@ describe("surfaces-Katalog", () => {
   it("enthaelt S42", () => assert.ok(findSurface("S42")));
   it("ordnet die nicht zyklischen Flaechen am Ende des Katalogs an", () => {
     const names = surfaces.map(surface => surface.name.trim());
-    assert.deepEqual(names.slice(-6), [
+    assert.deepEqual(names.slice(-10), [
+      "S41_3_1 Meeks Möbiusband",
+      "Cobra",
+      "S41-Morph",
+      "S41-Mix",
       "Grad-7-Familie",
       "S41_5_1 UFO",
       "S42",
@@ -30,8 +34,8 @@ describe("surfaces-Katalog", () => {
       "Lopez Klein Bottle",
       "Enneper"
     ]);
-    assert.ok(surfaces.slice(-6).every(surface => surface.cycle === false));
-    assert.ok(surfaces.slice(0, -6).every(surface => surface.cycle !== false));
+    assert.ok(surfaces.slice(-10).every(surface => surface.cycle === false));
+    assert.ok(surfaces.slice(0, -10).every(surface => surface.cycle !== false));
     assert.notEqual(findSurface("Costa").cycle, false);
   });
   it("verwendet fuer S42 den geeigneten Ausschnitt und die passende Aufloesung", () => {
@@ -347,11 +351,19 @@ describe("parametrisierte Flaechen", () => {
     const surface = findSurface("S41-Windrad");
     const defaults = Object.fromEntries(Object.entries(surface.parameters).map(([key, parameter]) => [key, parameter.value]));
     assert.deepEqual(defaults, { N: 7, k: 5, tau: 1.27, beta: 38 });
-    assert.deepEqual(surface.uRange, [1, 1.1]);
+    assert.deepEqual(surface.uRange, [1.083, 1.15]);
     assert.match(surface.fText, /z\^20$/);
     const rebuilt = surface.withParameters({ ...defaults, beta: 0 });
     assert.equal(rebuilt.name, "S41-Windrad");
-    assert.deepEqual(rebuilt.uRange, [1, 1.1]);
+    assert.deepEqual(rebuilt.uRange, [1.083, 1.15]);
+    assert.ok(allPoints(pointGridsFor(surface)).every(isFiniteVector));
+  });
+  it("S41-Stern: ist das spiegelsymmetrische siebenzaehlige Preset der symmetrischen Schar", () => {
+    const surface = findSurface("S41-Stern");
+    const defaults = Object.fromEntries(Object.entries(surface.parameters).map(([key, parameter]) => [key, parameter.value]));
+    assert.deepEqual(defaults, { N: 7, k: 5, tau: 0.6, beta: 0 });
+    assert.deepEqual(surface.uRange, [1.117, 1.138]);
+    assert.notEqual(surface.cycle, false);
     assert.ok(allPoints(pointGridsFor(surface)).every(isFiniteVector));
   });
   it("S41-Symmetrisch: Weierstrass-Daten sind N-zaehlig drehsymmetrisch und tau = 0 ergibt S41", () => {
@@ -414,6 +426,11 @@ describe("parametrisierte Flaechen", () => {
   });
   it("Richmond: normalizeParameters rundet und kappt n auf [1, 6]", () => {
     const surface = findSurface("Richmond");
+    assert.equal(surface.parameters.n.value, 2);
+    assert.deepEqual(surface.uRange, [0.24, 1.29]);
+    assert.deepEqual(surface.withParameters({ n: 5 }).uRange, [0.42, 1.14]);
+    assert.deepEqual(surface.withParameters({ n: 3 }).uRange, [0.24, 1.29]);
+    assert.equal(surface.resetDomainOnParameterChange, true);
     assert.deepEqual(surface.normalizeParameters({ n: 6.7 }), { n: 6 });
     assert.deepEqual(surface.normalizeParameters({ n: 0 }), { n: 1 });
   });

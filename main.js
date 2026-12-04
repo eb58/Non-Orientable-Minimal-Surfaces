@@ -356,7 +356,7 @@ createRemoteDisplay({
       case "surface": stepSurface(command.direction); break;
       case "material": stepMaterialMode(command.direction); break;
       case "background": stepBackground(command.direction); break;
-      case "rotation": togglePlayMode("presentation"); break;
+      case "rotation": togglePlayMode(command.mode === "spin" ? "spin" : "presentation"); break;
       case "reset": resetView(); break;
     }
   }

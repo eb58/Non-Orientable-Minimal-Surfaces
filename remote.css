@@ -16,6 +16,8 @@ body.disconnected .connection-dot { background: #d95f65; }
 button { min-height: 58px; border: 1px solid rgba(255,255,255,.13); border-radius: 14px; background: #1c3a44; color: #eefafb; font: inherit; font-weight: 650; touch-action: manipulation; }
 button:active { transform: scale(.97); background: #285361; }
 button.accent { background: #267b6e; }
+button.accent-spin { background: #2a6f85; }
+button.wide { grid-column: 1 / -1; }
 .motion-toggle { grid-column: 1 / -1; background: #3c326c; }
 .motion-toggle[aria-pressed="true"] { background: #6f55c7; box-shadow: 0 0 0 2px rgba(183,163,255,.35); }
 .motion-status { grid-column: 1 / -1; min-height: 1.2em; margin: -2px 4px 0; color: #98b6bc; font-size: .78rem; text-align: center; }

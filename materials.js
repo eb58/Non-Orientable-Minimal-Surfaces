@@ -1,4 +1,5 @@
-export const MATERIAL_MODES = ["copper", "gold", "color", "marble", "granite", "email"];
+// Farbverlauf ("color") und Emaille ("email") sind vorerst ausgeblendet; Beschriftung und Renderer-Material bleiben erhalten.
+export const MATERIAL_MODES = ["copper", "gold", /* "color", */ "marble", "granite" /* , "email" */];
 
 export const MATERIAL_MODE_LABELS = {
   copper: "Kupfer",
@@ -15,3 +16,6 @@ export const adjacentMaterialMode = (mode, offset) => {
 };
 
 export const usesSurfaceLines = mode => mode === "color";
+
+// Polierter Stein wird nicht gedengelt; der Dengelfaktor gilt nur fuer die uebrigen Materialien.
+export const usesHammer = mode => !["marble", "granite"].includes(mode);

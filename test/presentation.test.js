@@ -47,6 +47,13 @@ describe("Präsentationsschleife", () => {
     assert.equal(isPresentationInteraction({ type: "wheel" }), true);
   });
 
+  it("pausiert nicht bei Bedienung von Bild- und Videoexport", () => {
+    const target = isExport => ({ closest: selector => isExport && selector === ".export-control" ? {} : null });
+    assert.equal(isPresentationInteraction({ type: "pointerdown", buttons: 1, target: target(true) }), false);
+    assert.equal(isPresentationInteraction({ type: "keydown", target: target(true) }), false);
+    assert.equal(isPresentationInteraction({ type: "pointerdown", buttons: 1, target: target(false) }), true);
+  });
+
   it("wechselt zunächst nur zur nächsten Fläche", () => assert.deepEqual(step(1), {
     surfaceIndex: 2,
     backgroundIndex: 2,

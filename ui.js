@@ -1,5 +1,5 @@
 import { TAU, clamp } from "./math.js";
-import { MATERIAL_MODE_LABELS, adjacentMaterialMode } from "./materials.js";
+import { MATERIAL_MODE_LABELS, adjacentMaterialMode, usesHammer } from "./materials.js";
 import { BACKGROUNDS } from "./backgrounds.js";
 
 const formatNumber = value => Number(value).toFixed(2);
@@ -247,7 +247,7 @@ export const createUI = ({
     materialPrevious.setAttribute("aria-label", `Vorheriger Darstellungsmodus: ${previousLabel}`);
     materialNext.title = `Weiter zu ${nextLabel}`;
     materialNext.setAttribute("aria-label", `Nächster Darstellungsmodus: ${nextLabel}`);
-    hammerFactorRow.hidden = false;
+    hammerFactorRow.hidden = !usesHammer(mode);
   };
   const syncHammerFactor = factor => {
     hammerFactorControl.value = formatNumber(factor);

@@ -195,14 +195,14 @@ const s41SymmetricK = (k, N) => {
   const odd = oddInRange(k, 1, 7);
   return odd % N !== 0 ? odd : odd + 2 <= 7 ? odd + 2 : odd - 2;
 };
-const s41Symmetric = ({ name = "S41-Symmetrisch", N = 3, k = 1, tau = 0.6, beta = 0, r2 = 1.25, uSegments = 58 } = {}) => {
+const s41Symmetric = ({ name = "S41-Symmetrisch", N = 3, k = 1, tau = 0.6, beta = 0, r1 = 1, r2 = 1.25, uSegments = 58 } = {}) => {
   const phase = beta * Math.PI / 180;
   const zN = zPowerText(N);
   const z2N = zPowerText(2 * N);
   const q = `(1 + a * ${zN} + conj(b) * ${z2N})`;
   return surfaceWithFormulas({
     name,
-    ...annulus(1, r2, uSegments, 241 + 40 * N),
+    ...annulus(r1, r2, uSegments, 241 + 40 * N),
     uBounds: ringBounds(k + 2 * N, r2),
     fText: `z => i * ${q}^2 / z^${k + 2 * N + 1}`,
     gText: `z => ${zPowerText(k)} * (${z2N} - a * ${zN} + b) / ${q}`,
@@ -225,7 +225,7 @@ const s41Symmetric = ({ name = "S41-Symmetrisch", N = 3, k = 1, tau = 0.6, beta 
         beta: clamp(0, Number(values.beta ?? beta), 360)
       };
     },
-    withParameters: values => s41Symmetric({ name, ...values, r2, uSegments })
+    withParameters: values => s41Symmetric({ name, ...values, r1, r2, uSegments })
   });
 };
 
@@ -412,18 +412,24 @@ const enneper = () => surfaceWithFormulas({
   gText: "z => z"
 });
 
-const richmond = ({ name = "Richmond", n = 2, r1 = 0.25, r2 = 1.5, uSegments = 60, vSegments = 180 } = {}) => surfaceWithFormulas({
-  name,
-  ...annulus(r1, r2, uSegments, vSegments),
-  uBounds: [0.1, endRadius(2 * n + 1, r2)],
-  fText: "z => 1 / z^2",
-  gText: `z => z^${n}`,
-  parameters: {
-    n: { label: "n", min: 1, max: 6, step: 1, value: n, format: value => Math.round(value).toString() }
-  },
-  normalizeParameters: values => ({ n: clamp(1, Math.round(values.n), 6) }),
-  withParameters: values => richmond({ name, n: values.n, r1, r2, uSegments, vSegments })
-});
+// Bewährte Ausschnitte pro n; andere n nutzen den Bereich von n = 2.
+const RICHMOND_RANGES = { 2: [0.24, 1.29], 5: [0.42, 1.14] };
+const richmond = ({ name = "Richmond", n = 2, uSegments = 60, vSegments = 180 } = {}) => {
+  const [r1, r2] = RICHMOND_RANGES[n] || RICHMOND_RANGES[2];
+  return surfaceWithFormulas({
+    name,
+    ...annulus(r1, r2, uSegments, vSegments),
+    uBounds: [0.1, endRadius(2 * n + 1, r2)],
+    fText: "z => 1 / z^2",
+    gText: `z => z^${n}`,
+    parameters: {
+      n: { label: "n", min: 1, max: 6, step: 1, value: n, format: value => Math.round(value).toString() }
+    },
+    normalizeParameters: values => ({ n: clamp(1, Math.round(values.n), 6) }),
+    resetDomainOnParameterChange: true,
+    withParameters: values => richmond({ name, n: values.n, uSegments, vSegments })
+  });
+};
 
 const hennebergPhase = m => ["1", "i", "-1", "-i"][(m - 1) % 4];
 const henneberg = ({ name = "Henneberg", m = 5, r1 = 1.8, r2 = 2 } = {}) => {
@@ -590,19 +596,20 @@ const costa = ({ cutoff = 0.12, uSegments = 160, vSegments = 160 } = {}) => surf
 const outsideCycle = surface => ({ ...surface, cycle: false });
 
 export const surfaces = [
-  s41({ name: "S41_3_1 Meeks Möbiusband", m: 3, n: 1, r1: 1.0, r2: 2.0 }),
   s41({ name: "S41_5_3 Trefoil         ", m: 5, n: 3, r1: 1.0, r2: 1.5 }),
   s41({ name: "S41_5_3 Double Trefoil  ", m: 5, n: 3, r1: 1.1, r2: 1.5 }),
   s41({ name: "S41_7_5                 ", m: 7, n: 5, r1: 1.1, r2: 1.3 }),
-  s41Morph(),
-  s41Mix(),
   s41Symmetric(),
-  s41Symmetric({ name: "S41-Windrad", N: 7, k: 5, tau: 1.27, beta: 38, r2: 1.1 }),
-  cobra(),
+  s41Symmetric({ name: "S41-Windrad", N: 7, k: 5, tau: 1.27, beta: 38, r1: 1.083, r2: 1.15 }),
+  s41Symmetric({ name: "S41-Stern", N: 7, k: 5, tau: 0.6, beta: 0, r1: 1.117, r2: 1.138 }),
   kusner({ name: "Kusner" }),
   richmond(),
   henneberg(),
   costa(),
+  outsideCycle(s41({ name: "S41_3_1 Meeks Möbiusband", m: 3, n: 1, r1: 1.0, r2: 2.0 })),
+  outsideCycle(cobra()),
+  outsideCycle(s41Morph()),
+  outsideCycle(s41Mix()),
   outsideCycle(degree7()),
   outsideCycle(s41({ name: "S41_5_1 UFO             ", m: 5, n: 1, r1: 1.0, r2: 1.3 })),
   outsideCycle(s42()),

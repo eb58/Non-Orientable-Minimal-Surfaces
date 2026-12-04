@@ -13,7 +13,10 @@ export const sanitizeRemoteCommand = value => {
     return { type: "zoom", delta: value.delta };
   if (["surface", "material", "background"].includes(value.type) && direction(value.direction))
     return { type: value.type, direction: value.direction };
-  if (["rotation", "reset"].includes(value.type)) return { type: value.type };
+  // "rotation" ohne mode startet/stoppt die Präsentation; mode "spin" das reine Drehen. Der Relay-Worker
+  // prüft nur den Typ und leitet mode unverändert weiter.
+  if (value.type === "rotation") return value.mode === "spin" ? { type: "rotation", mode: "spin" } : { type: "rotation" };
+  if (value.type === "reset") return { type: value.type };
   return null;
 };
 

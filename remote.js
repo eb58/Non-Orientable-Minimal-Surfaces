@@ -246,6 +246,7 @@ touchpad.addEventListener("wheel", event => { event.preventDefault(); send({ typ
 document.querySelectorAll("[data-command]").forEach(button => button.addEventListener("click", () => {
   const command = { type: button.dataset.command };
   if (button.dataset.direction) command.direction = Number(button.dataset.direction);
+  if (button.dataset.mode) command.mode = button.dataset.mode;
   send(command);
 }));
 window.addEventListener("deviceorientation", handleOrientation);

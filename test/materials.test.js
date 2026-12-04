@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { MATERIAL_MODES, MATERIAL_MODE_LABELS, adjacentMaterialMode, usesSurfaceLines } from "../materials.js";
+import { MATERIAL_MODES, MATERIAL_MODE_LABELS, adjacentMaterialMode, usesHammer, usesSurfaceLines } from "../materials.js";
 
 describe("MATERIAL_MODE_LABELS", () => {
   it("hat fuer jeden Modus eine Beschriftung", () => {
@@ -9,6 +9,9 @@ describe("MATERIAL_MODE_LABELS", () => {
 });
 
 describe("MATERIAL_MODES", () => {
+  it("blendet Farbverlauf und Emaille aus", () => {
+    assert.deepEqual(MATERIAL_MODES, ["copper", "gold", "marble", "granite"]);
+  });
   it("bietet Granit direkt nach Marmor an", () => {
     assert.equal(adjacentMaterialMode("marble", 1), "granite");
     assert.equal(MATERIAL_MODE_LABELS.granite, "Granit");
@@ -35,5 +38,14 @@ describe("adjacentMaterialMode", () => {
 describe("usesSurfaceLines", () => {
   it("erzeugt das Liniennetz nur fuer den Farbverlauf", () => {
     MATERIAL_MODES.forEach(mode => assert.equal(usesSurfaceLines(mode), mode === "color"));
+  });
+});
+
+describe("usesHammer", () => {
+  it("dengelt Marmor und Granit nicht, die Metalle schon", () => {
+    assert.equal(usesHammer("marble"), false);
+    assert.equal(usesHammer("granite"), false);
+    assert.equal(usesHammer("copper"), true);
+    assert.equal(usesHammer("gold"), true);
   });
 });

@@ -3,7 +3,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { TAU, normalizePointGrids, pointGridsFor } from "./math.js";
 import { AUTO_ROTATION_TURNS, ROTATION_SPEED } from "./presentation.js";
-import { usesSurfaceLines } from "./materials.js";
+import { usesHammer, usesSurfaceLines } from "./materials.js";
 
 const EXPORT_PIXEL_RATIO = 4;
 const VIDEO_FPS = 30;
@@ -89,14 +89,6 @@ export const createRenderer = ({
     clearcoatRoughness: 0.1,
     side: THREE.DoubleSide,
   });
-  const marbleMaterial = new THREE.MeshPhysicalMaterial({
-    vertexColors: true,
-    metalness: 0,
-    roughness: 0.34,
-    clearcoat: 0.28,
-    clearcoatRoughness: 0.42,
-    side: THREE.DoubleSide
-  });
   // Die Flaechen haben keine UVs: Raeumliche Materialien erzeugen ihr Muster aus der Objektposition, damit es an
   // Naehten und Rueckseiten stetig bleibt und sich mit dem Objekt mitdreht. glsl definiert surfaceColor(p) und
   // surfaceRoughness(p); spatialHash steht dafuer bereit.
@@ -148,6 +140,65 @@ export const createRenderer = ({
       return color * mix(0.78, 1.15, spatialHash(floor(p * 650.0)));
     }
     float surfaceRoughness(vec3 p) { return mix(0.3, 0.57, spatialHash(floor(p * 120.0))); }`);
+  // Polierter Carrara-Marmor: warmweisser Grund mit wolkigen Grauschleiern, darin verwirbelte Hauptadern mit
+  // weichem Hof und feine Nebenadern. Die Verwirbelung entsteht aus mehrstufigem Wertrauschen (fbm).
+  const marbleMaterial = spatialMaterial("spatial-marble-v5", { roughness: 0.5, specularIntensity: 0.35 }, `
+    float marbleNoise(vec3 p) {
+      vec3 i = floor(p);
+      vec3 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(mix(spatialHash(i), spatialHash(i + vec3(1, 0, 0)), f.x),
+            mix(spatialHash(i + vec3(0, 1, 0)), spatialHash(i + vec3(1, 1, 0)), f.x), f.y),
+        mix(mix(spatialHash(i + vec3(0, 0, 1)), spatialHash(i + vec3(1, 0, 1)), f.x),
+            mix(spatialHash(i + vec3(0, 1, 1)), spatialHash(i + vec3(1, 1, 1)), f.x), f.y),
+        f.z);
+    }
+    // Jede Oktave wird gegen die vorige gedreht, sonst zeigt das Wertrauschen achsparallele, eckige Formen.
+    const mat3 marbleRotation = mat3(0.0, 0.8, 0.6, -0.8, 0.36, -0.48, -0.6, -0.48, 0.64);
+    float marbleFbm(vec3 p, int octaves) {
+      float value = 0.0;
+      float amplitude = 0.5;
+      for (int octave = 0; octave < 5; octave++) {
+        if (octave >= octaves) break;
+        value += amplitude * marbleNoise(p);
+        p = marbleRotation * p * 2.03 + 17.1;
+        amplitude *= 0.5;
+      }
+      return value;
+    }
+    float marbleFbm(vec3 p) { return marbleFbm(p, 5); }
+    // Abstand zur Hoehenlinie eines grobes Rauschfelds (Wert / Gradient): sanft geschwungene Adern, die ueberall
+    // ihre Breite behalten, statt dort, wo das Feld flach ist, zu Flecken auseinanderzulaufen.
+    float marbleVeinDistance(vec3 p) {
+      const float eps = 0.01;
+      float value = marbleFbm(p, 3);
+      vec3 gradient = vec3(
+        marbleFbm(p + vec3(eps, 0.0, 0.0), 3),
+        marbleFbm(p + vec3(0.0, eps, 0.0), 3),
+        marbleFbm(p + vec3(0.0, 0.0, eps), 3)) - value;
+      return abs(value - 0.47) / max(length(gradient) / eps, 0.15);
+    }
+    vec3 surfaceColor(vec3 p) {
+      // Gestreckte Koordinaten lassen die Adern bevorzugt in eine Richtung ziehen.
+      vec3 q = marbleRotation * (p * vec3(1.0, 2.2, 1.5)) + 40.0;
+      vec3 w = q + 0.8 * vec3(marbleFbm(q * 0.6, 3), marbleFbm(q * 0.6 + 5.2, 3), marbleFbm(q * 0.6 + 9.7, 3));
+      vec3 color = mix(vec3(0.75, 0.735, 0.7), vec3(0.67, 0.67, 0.67), smoothstep(0.35, 0.75, marbleFbm(w * 0.9 + 2.0)) * 0.5);
+      // Kristalline Koernung.
+      color *= mix(0.975, 1.02, spatialHash(floor(p * 420.0)));
+      // Ausgefranste Raender: hochfrequentes Rauschen verzerrt den Abstand zur Ader.
+      float feather = mix(0.55, 1.5, marbleFbm(w * 7.0 + 11.0));
+      float main = marbleVeinDistance(w * 1.5) / 1.5 * feather;
+      float secondary = marbleVeinDistance(w * 3.2 + 3.0) / 3.2 * feather;
+      float smoke = (1.0 - smoothstep(0.0, 0.14, main)) * mix(0.2, 0.65, marbleFbm(w * 1.4 + 30.0));
+      float core = (1.0 - smoothstep(0.004, 0.025, main)) * smoothstep(0.38, 0.62, marbleFbm(w * 1.1 + 50.0));
+      float side = (1.0 - smoothstep(0.0, 0.035, secondary)) * smoothstep(0.35, 0.6, marbleFbm(w * 0.9 + 70.0));
+      color = mix(color, vec3(0.53, 0.54, 0.56), smoke);
+      color = mix(color, vec3(0.5, 0.51, 0.54), side * 0.6);
+      color = mix(color, vec3(0.31, 0.32, 0.35), core * 0.75);
+      return color;
+    }
+    float surfaceRoughness(vec3 p) { return 0.5; }`);
   const goldMaterial = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
     metalness: 0.9,
@@ -201,23 +252,6 @@ export const createRenderer = ({
     const fold = (Math.sin(angle * TAU * 2 + point[2] * 3) + 1) / 2;
     const value = 0.56 * height + 0.3 * radial + 0.14 * fold;
     return paletteColor(value);
-  };
-
-  const marbleBase = new THREE.Color(0xf2eee5);
-  const marbleShade = new THREE.Color(0xc8c4bd);
-  const marbleVein = new THREE.Color(0x4f5660);
-  const marbleColorForPoint = ([x, y, z]) => {
-    const broadWarp = Math.sin(y * 3.1 + z * 2.3) * 0.22 + Math.sin(x * 7.3 - y * 4.7) * 0.08;
-    const fineWarp = Math.sin(x * 13.7 + y * 9.1 - z * 11.3) * 0.035;
-    const primary = Math.abs(Math.sin((x * 0.85 + z * 1.35 + broadWarp + fineWarp) * Math.PI * 2.1));
-    const branch = Math.abs(Math.sin((x * 1.7 - y * 0.45 + z * 0.7 - broadWarp * 0.6) * Math.PI * 2.6));
-    const primaryVein = Math.exp(-primary * primary * 92);
-    const branchVein = Math.exp(-branch * branch * 180) * 0.38;
-    const stoneVariation = 0.07 + 0.1 * (Math.sin(x * 5.3 + y * 3.7 + z * 4.1) + 1) / 2;
-    return marbleBase
-      .clone()
-      .lerp(marbleShade, stoneVariation)
-      .lerp(marbleVein, Math.min(0.72, primaryVein * 0.62 + branchVein));
   };
 
   const goldBase = new THREE.Color(0xd4a017);
@@ -296,11 +330,11 @@ export const createRenderer = ({
     const geometry = new THREE.BufferGeometry();
     const materialMode = getMaterialMode();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(pointGrids.flat(3), 3));
-    const colorFns = { marble: marbleColorForPoint, gold: goldColorForPoint };
+    const colorFns = { gold: goldColorForPoint };
     geometry.setAttribute("color", colorAttribute(pointGrids, colorFns[materialMode] ?? colorForPoint));
     geometry.setIndex(customMesh ? customMesh.indices : makeIndices(pointGrids));
     geometry.computeVertexNormals();
-    hammerGeometry(geometry, getHammerFactor() * (data.hammerScale ?? 1));
+    if (usesHammer(materialMode)) hammerGeometry(geometry, getHammerFactor() * (data.hammerScale ?? 1));
     const lineGeometry = usesSurfaceLines(materialMode) ? new THREE.BufferGeometry() : null;
     if (lineGeometry) {
       const customPoints = customMesh ? pointGrids[0][0] : null;

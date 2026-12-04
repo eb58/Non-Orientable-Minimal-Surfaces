@@ -10,6 +10,12 @@ test("accepts known bounded commands", () => {
   assert.deepEqual(sanitizeRemoteCommand({ type: "reset" }), { type: "reset" });
 });
 
+test("unterscheidet Präsentation und reines Drehen", () => {
+  assert.deepEqual(sanitizeRemoteCommand({ type: "rotation" }), { type: "rotation" });
+  assert.deepEqual(sanitizeRemoteCommand({ type: "rotation", mode: "spin" }), { type: "rotation", mode: "spin" });
+  assert.deepEqual(sanitizeRemoteCommand({ type: "rotation", mode: "evil" }), { type: "rotation" });
+});
+
 test("rejects malformed and excessive commands", () => {
   assert.deepEqual(sanitizeRemoteCommand({ type: "object-rotate", yaw: .2, roll: -.3 }), { type: "object-rotate", yaw: .2, roll: -.3 });
   assert.deepEqual(sanitizeRemoteCommand({ type: "object-translate", horizontal: .28, vertical: 0 }), { type: "object-translate", horizontal: .28, vertical: 0 });
