@@ -46,10 +46,15 @@ export const createRenderer = ({
   });
   const currentView = () => ({
     camera: camera.position.toArray(),
-    target: controls.target.toArray()
+    target: controls.target.toArray(),
+    orientation: surfaceGroup.quaternion.toArray()
   });
   const applyView = view => {
-    surfaceGroup.quaternion.identity();
+    // Eine laufende Mausbewegung darf die geladene Ansicht nicht weiterdrehen.
+    controls.enableDamping = false;
+    controls.update(0);
+    controls.enableDamping = true;
+    surfaceGroup.quaternion.fromArray(view.orientation || [0, 0, 0, 1]).normalize();
     camera.position.fromArray(view.camera);
     controls.target.fromArray(view.target);
     controls.update(0);
@@ -231,21 +236,17 @@ export const createRenderer = ({
   controls.autoRotateSpeed = ROTATION_SPEED.base;
   const clock = new THREE.Clock();
   const autoRotation = { angle: 0, enabled: false };
-  // Drohnenflug: base ist die Kameraposition beim (Wieder-)Einsetzen, startPose die Flugpose zu diesem Zeitpunkt.
-  const drone = { active: false, paused: false, time: 0, seed: 0, speed: 1, base: null, startPose: null };
-  const rebaseDrone = () => {
-    drone.base = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
-    drone.startPose = droneFlightPose(drone.time, drone.seed);
-  };
+  // Drohnenflug: verändert die aktuelle Kamera schrittweise um die Änderung der Flugpose. So bleiben Zoom und
+  // Drehungen des Benutzers erhalten, und der Flug setzt nach einer Pause ohne Sprung an der neuen Position fort.
+  const drone = { active: false, paused: false, time: 0, seed: 0, speed: 1 };
   const flyDrone = delta => {
     const previous = droneFlightPose(drone.time, drone.seed);
     drone.time += delta * drone.speed;
     const pose = droneFlightPose(drone.time, drone.seed);
-    const spherical = new THREE.Spherical(
-      THREE.MathUtils.clamp(drone.base.radius * Math.exp(pose.zoom - drone.startPose.zoom), controls.minDistance, controls.maxDistance),
-      THREE.MathUtils.clamp(drone.base.phi + pose.polar - drone.startPose.polar, DRONE_FLIGHT.minPolar, Math.PI - DRONE_FLIGHT.minPolar),
-      drone.base.theta + pose.azimuth - drone.startPose.azimuth
-    );
+    const spherical = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+    spherical.radius = THREE.MathUtils.clamp(spherical.radius * Math.exp(pose.zoom - previous.zoom), controls.minDistance, controls.maxDistance);
+    spherical.phi = THREE.MathUtils.clamp(spherical.phi + pose.polar - previous.polar, DRONE_FLIGHT.minPolar, Math.PI - DRONE_FLIGHT.minPolar);
+    spherical.theta += pose.azimuth - previous.azimuth;
     camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(spherical));
     camera.lookAt(controls.target);
     // Taumeln: mittlere Winkelgeschwindigkeit des Schritts um eine langsam wandernde Achse
@@ -573,6 +574,18 @@ export const createRenderer = ({
     link.click();
     document.body.removeChild(link);
   };
+  const capturePreview = () => {
+    const print = document.createElement("canvas");
+    print.width = 480;
+    print.height = 300;
+    const context = print.getContext("2d");
+    renderer.render(scene, camera);
+    const scale = Math.min(print.height / canvas.height, 1.4 * print.width / canvas.width);
+    const width = canvas.width * scale;
+    const height = canvas.height * scale;
+    context.drawImage(canvas, (print.width - width) / 2, (print.height - height) / 2, width, height);
+    return print.toDataURL("image/webp", 0.78);
+  };
   const backgroundImageCache = new Map();
   const loadBackgroundImage = id => {
     if (!backgroundImageCache.has(id)) {
@@ -669,11 +682,9 @@ export const createRenderer = ({
   };
   const setDroneFlight = enabled => {
     Object.assign(drone, { active: enabled, paused: false, time: 0, seed: Math.random() });
-    if (enabled) rebaseDrone();
   };
   const setAutoRotatePaused = paused => {
     controls.autoRotate = autoRotation.enabled && !paused;
-    if (drone.active && drone.paused && !paused) rebaseDrone();
     drone.paused = paused;
   };
   const setAutoRotateSpeed = factor => {
@@ -689,7 +700,7 @@ export const createRenderer = ({
   new ResizeObserver(resize).observe(canvas);
 
   return {
-    applyView, currentView, defaultView, nudgeView, rotateObject, translateObject, renderSurface, resize, animate, saveImage,
+    applyView, currentView, defaultView, nudgeView, rotateObject, translateObject, renderSurface, resize, animate, saveImage, capturePreview,
     setObjectPosition, setAutoRotate, setDroneFlight, setAutoRotatePaused, setAutoRotateSpeed, startRecording, stopRecording, isRecording
   };
 };

@@ -848,6 +848,30 @@ button:hover {
   margin-top: 8px;
 }
 
+.view-library {
+  margin: 16px 0 8px;
+  padding: 14px 0;
+  border-block: 1px solid #cfdde3;
+}
+
+.view-library h2 { margin: 0 0 10px; font-size: 1rem; }
+.view-library label { display: block; margin-bottom: 5px; }
+.view-library input, .view-library select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #b7cbd3;
+  border-radius: 6px;
+  font: inherit;
+}
+.view-save-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.view-buttons { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.view-buttons button { flex: 1 1 auto; width: auto; padding: 8px; }
+#view-actions, #view-link { margin-top: 12px; }
+#view-status { margin: 8px 0 0; overflow-wrap: anywhere; }
+#view-status:empty { margin: 0; }
+
 #record-video {
   margin-top: 8px;
 }

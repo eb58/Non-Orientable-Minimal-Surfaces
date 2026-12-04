@@ -46,7 +46,19 @@ describe("Präsentationsschleife", () => {
     assert.equal(isPresentationInteraction({ type: "pointermove", buttons: 0 }), false);
     assert.equal(isPresentationInteraction({ type: "pointermove", buttons: 1 }), true);
     assert.equal(isPresentationInteraction({ type: "pointerdown", buttons: 1 }), true);
-    assert.equal(isPresentationInteraction({ type: "wheel" }), true);
+  });
+
+  it("pausiert nicht beim Zoomen mit dem Mausrad", () =>
+    assert.equal(isPresentationInteraction({ type: "wheel" }), false));
+
+  it("pausiert auf der Fläche nur beim Ziehen mit einem Finger, nicht beim Pinch-Zoom", () => {
+    const surface = { closest: selector => selector === "#surface" ? {} : null };
+    const touch = (type, touchCount) => isPresentationInteraction({ type, pointerType: "touch", buttons: 1, target: surface }, touchCount);
+    assert.equal(touch("pointerdown", 1), false);
+    assert.equal(touch("pointermove", 1), true);
+    assert.equal(touch("pointermove", 2), false);
+    const button = { closest: () => null };
+    assert.equal(isPresentationInteraction({ type: "pointerdown", pointerType: "touch", buttons: 1, target: button }, 1), true);
   });
 
   it("pausiert nicht bei Bedienung von Bild- und Videoexport", () => {

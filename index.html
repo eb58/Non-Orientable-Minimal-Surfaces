@@ -21,6 +21,10 @@
   <main class="app">
     <section class="viewer" aria-label="Minimalfläche">
       <canvas id="surface" tabindex="0" aria-label="3D-Fläche. Mit dem Steuerkreuz drehen."></canvas>
+      <button id="library-toggle" type="button" aria-haspopup="dialog" aria-controls="view-library">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="7" width="13" height="13" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10m-7 12 3-3 2 2 2-2 2 2"/></svg>
+        Meine Ansichten
+      </button>
       <button class="panel-toggle" id="panel-toggle" aria-label="Steuerung ein-/ausblenden">›</button>
       <div class="viewer-nav">
         <section id="remote-dialog" class="remote-dialog remote-inline" aria-labelledby="remote-title" hidden>
@@ -194,6 +198,40 @@
       <button id="record-video" class="export-control" type="button" aria-pressed="false">Video aufnehmen</button>
     </aside>
   </main>
+  <dialog id="view-library" aria-labelledby="view-heading">
+    <header class="library-header">
+      <h2 id="view-heading">Meine Ansichten</h2>
+      <button id="library-close" class="library-icon" type="button" aria-label="Sammlung schließen" autofocus>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <form id="view-form">
+      <figure id="current-print" class="view-print"><img alt=""><figcaption></figcaption></figure>
+      <div class="view-compose">
+        <label for="view-name">Aktuelle Ansicht merken</label>
+        <input id="view-name" type="text" maxlength="80" placeholder="Name der Ansicht" required>
+        <button type="submit">Speichern</button>
+      </div>
+    </form>
+    <p id="view-status" role="status"></p>
+    <input id="view-link" type="url" aria-label="Link zur gespeicherten Ansicht" readonly hidden>
+    <section id="library-collection" aria-labelledby="collection-heading" hidden>
+      <h3 id="collection-heading">Gespeicherte Ansichten</h3>
+      <div id="view-list"></div>
+    </section>
+  </dialog>
+  <template id="view-card">
+    <article class="view-card">
+      <button class="view-open" type="button">
+        <span class="view-print"><img loading="lazy" alt=""></span>
+        <strong></strong><small></small>
+      </button>
+      <div class="card-actions">
+        <button class="view-share" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 13 4-4m-6 2-2 2a3.5 3.5 0 0 0 5 5l3-3m-4-6 3-3a3.5 3.5 0 0 1 5 5l-2 2"/></svg>Link kopieren</button>
+        <button class="view-delete library-icon" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 10v7m4-7v7"/></svg></button>
+      </div>
+    </article>
+  </template>
   <script type="module" src="main.js"></script>
 </body>
 

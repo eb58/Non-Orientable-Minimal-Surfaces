@@ -11,9 +11,16 @@ export const normalizeRotationSpeed = value => Math.min(
 // Ein Klick auf den laufenden Modus stoppt ihn, ein Klick auf den anderen wechselt direkt dorthin.
 export const nextPlayMode = (current, requested) => current === requested ? null : requested;
 
-// Bild- und Videoexport sollen den Playmodus nicht pausieren, sonst nimmt das Video zunächst ein Standbild auf.
-export const isPresentationInteraction = event =>
-  !event.target?.closest?.(".export-control") && (event.type !== "pointermove" || event.buttons !== 0);
+// Zoomen stört keine Drehung und pausiert daher nicht: weder Mausrad noch Zwei-Finger-Gesten auf der Fläche.
+// Eine Berührung der Fläche zählt deshalb erst, wenn genau ein Finger zieht (touchCount = aktive Finger).
+// Bild- und Videoexport sollen den Playmodus ebenfalls nicht pausieren, sonst nimmt das Video zunächst ein
+// Standbild auf.
+export const isPresentationInteraction = (event, touchCount = 0) => {
+  if (event.type === "wheel" || event.target?.closest?.(".export-control")) return false;
+  if (event.pointerType === "touch" && event.target?.closest?.("#surface"))
+    return event.type === "pointermove" && touchCount === 1;
+  return event.type !== "pointermove" || event.buttons !== 0;
+};
 
 export const createInteractionPause = ({
   delay = PRESENTATION_IDLE_DELAY_MS,

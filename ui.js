@@ -382,7 +382,7 @@ export const createUI = ({
     setPanelCollapsed(false);
     requestAnimationFrame(() => (surfaceButtons.querySelector(".active") || surfaceButtons.querySelector(".surface-option"))?.focus());
   };
-  const tvFocusableElements = () => [...document.querySelectorAll(
+  const tvFocusableElements = () => [...(document.querySelector("dialog[open]") || document).querySelectorAll(
     "button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex='-1'])"
   )].filter(element => !element.closest("[inert]") && element.getClientRects().length);
   const stepTvFocus = offset => {
@@ -438,6 +438,11 @@ export const createUI = ({
   };
   const handleNativeTvKey = key => {
     if (!tvMode) return false;
+    const dialog = document.querySelector("dialog[open]");
+    if (dialog && ["back", "menu"].includes(key)) {
+      dialog.close();
+      return true;
+    }
     if (key === "menu") {
       app.classList.contains("panel-collapsed") ? openTvPanel() : setPanelCollapsed(true);
       if (app.classList.contains("panel-collapsed")) canvas.focus();
@@ -479,6 +484,7 @@ export const createUI = ({
       stepTvFocus(event.shiftKey ? -1 : 1);
       return;
     }
+    if (event.target instanceof HTMLInputElement && event.target.type === "text") return;
     const isSelectKey = ["Enter", " ", "Select", "Accept"].includes(event.key)
       || [13, 23, 66].includes(event.keyCode);
     if (!isSelectKey || document.activeElement === canvas) return;

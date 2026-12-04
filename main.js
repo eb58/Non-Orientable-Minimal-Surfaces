@@ -12,6 +12,7 @@ import {
 } from "./presentation.js";
 import { constrainDomain, migrateStorageState, resetDomainState } from "./storage-state.js";
 import { createRemoteDisplay } from "./remote-display.js";
+import { createViewLibrary } from "./saved-views.js";
 
 const STORAGE_KEY = "minimalSurfaceStateV1";
 const STORAGE_VERSION = 3;
@@ -34,7 +35,8 @@ const finiteNumberArray = (value, length) => Array.isArray(value)
 const validDomain = value => finiteNumberArray(value?.uRange, 2) && finiteNumberArray(value?.vRange, 2);
 const validParameters = value => value && typeof value === "object" && Object.values(value).every(Number.isFinite);
 const validObjectPosition = value => ["x", "y", "z"].every(axis => Number.isFinite(value?.[axis]));
-const validSurfaceView = value => finiteNumberArray(value?.camera, 3) && finiteNumberArray(value?.target, 3);
+const validSurfaceView = value => finiteNumberArray(value?.camera, 3) && finiteNumberArray(value?.target, 3)
+  && (value.orientation === undefined || finiteNumberArray(value.orientation, 4));
 const validHammerFactor = value => Number.isFinite(value) && value >= 0 && value <= 2;
 const readStorageState = () => {
   try {
@@ -339,16 +341,21 @@ services.ui.syncMaterialSelector(state.materialMode);
 services.ui.syncBackground(state.background);
 services.renderer.setAutoRotateSpeed(state.rotationSpeed);
 services.ui.syncRotationSpeed(state.rotationSpeed);
+const activeTouches = new Set();
 const noteUserActivity = event => {
-  if (event && !isPresentationInteraction(event)) return;
+  if (event?.pointerType === "touch" && event.type === "pointerdown") activeTouches.add(event.pointerId);
+  if (event && !isPresentationInteraction(event, activeTouches.size)) return;
   interactionPause.noteActivity();
 };
 ["pointerdown", "pointermove", "wheel", "keydown", "input"].forEach(type =>
   document.addEventListener(type, noteUserActivity, { capture: true, passive: true })
 );
+["pointerup", "pointercancel"].forEach(type =>
+  document.addEventListener(type, event => activeTouches.delete(event.pointerId), { capture: true, passive: true })
+);
 createRemoteDisplay({
   onCommand: command => {
-    noteUserActivity();
+    if (command.type !== "zoom") noteUserActivity();
     switch (command.type) {
       case "rotate": services.renderer.nudgeView({ horizontal: command.dx, vertical: command.dy }); break;
       case "object-rotate": services.renderer.rotateObject(command); break;
@@ -363,6 +370,33 @@ createRemoteDisplay({
   }
 });
 resetView();
-setSurface(surfaces.find(surface => domainKey(surface) === activeSurfaceName) || surfaces.find(surface => surface.name.startsWith("S41_7_5")));
+const library = createViewLibrary({
+  capturePreview: services.renderer.capturePreview,
+  capture: name => ({
+    version: 1, name, surface: domainKey(state.surface),
+    parameters: parametersFor(state.surface),
+    domain: domainFor(withParameters(state.surface)),
+    position: objectPositionFor(state.surface),
+    view: services.renderer.currentView(),
+    hammerFactor: hammerFactorFor(state.surface),
+    materialMode: state.materialMode, background: state.background
+  }),
+  restore: entry => {
+    if (state.playMode) togglePlayMode(state.playMode);
+    const surface = surfaces.find(item => domainKey(item) === entry.surface);
+    state.parameters.set(entry.surface, entry.parameters);
+    state.domains.set(entry.surface, entry.domain);
+    state.objectPositions.set(entry.surface, entry.position);
+    state.surfaceViews.set(entry.surface, entry.view);
+    state.hammerFactors.set(entry.surface, entry.hammerFactor);
+    state.materialMode = entry.materialMode;
+    services.ui.syncMaterialSelector(entry.materialMode);
+    updateBackground(entry.background);
+    setSurface(surface);
+  }
+});
+if (!library.openLink()) {
+  setSurface(surfaces.find(surface => domainKey(surface) === activeSurfaceName) || surfaces.find(surface => surface.name.startsWith("S41_7_5")));
+}
 services.renderer.resize();
 services.renderer.animate();
